@@ -66,6 +66,7 @@ func configure() -> void:
 	var since_wall := 0.0
 	var next_wall := rng.randf_range(850.0, 1150.0)
 	while z < Z_MAX:
+		BuildPulse.beat()
 		var length := rng.randf_range(110.0, 230.0) * lerpf(1.0, 0.6, rel)
 		var tr := rng.randf_range(25.0, 45.0) * lerpf(1.0, 0.7, rel)
 		var ng := 0.0
@@ -103,6 +104,7 @@ func configure() -> void:
 	var si := 0
 	var prev_g: float = sections[0][1]
 	for k in n:
+		BuildPulse.beat()
 		var zk := Z_MIN + k
 		while si + 1 < sections.size() and zk >= float(sections[si + 1][0]):
 			prev_g = float(sections[si][1])
@@ -114,9 +116,11 @@ func configure() -> void:
 	_h.resize(n)
 	_h[0] = 0.0
 	for k in range(1, n):
+		BuildPulse.beat()
 		_h[k] = _h[k - 1] - 0.5 * (grade[k - 1] + grade[k])
 	var h0 := _h[int(-Z_MIN)]
 	for k in n:
+		BuildPulse.beat()
 		_h[k] -= h0
 
 
@@ -201,6 +205,7 @@ func build_terrain(path: PackedVector3Array, _plan: Dictionary) -> void:
 	# the groomed piste, by pieces of 120 m (its width changes along the course)
 	var z := z0
 	while z < z1:
+		BuildPulse.beat()
 		var line := PackedVector3Array()
 		var narrow := INF
 		var zz := z
@@ -300,6 +305,7 @@ func _index(path: PackedVector3Array, drone: PackedVector3Array, legacy: bool) -
 	_drone_cells.clear()
 	_los_cells.clear()
 	for p in drone:
+		BuildPulse.beat()
 		var c := int(floorf(p.z / CELL))
 		if not _drone_cells.has(c):
 			_drone_cells[c] = PackedVector3Array()
@@ -309,6 +315,7 @@ func _index(path: PackedVector3Array, drone: PackedVector3Array, legacy: bool) -
 	if legacy:
 		return
 	for i in range(0, mini(path.size(), drone.size()), 2):
+		BuildPulse.beat()
 		var a := Vector2(path[i].x, path[i].z)
 		var d := Vector2(drone[i].x, drone[i].z)
 		for c in range(int(floorf(minf(a.y, d.y) / CELL)), int(floorf(maxf(a.y, d.y) / CELL)) + 1):
@@ -362,6 +369,7 @@ func _forest(b: Rect2, rng: RandomNumberGenerator) -> void:
 	var placed := 0
 	var tries := 0
 	while placed < wanted and tries < wanted * 4:
+		BuildPulse.beat()
 		tries += 1
 		var z := rng.randf_range(z0, z1)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
@@ -396,6 +404,7 @@ func _near_lift(x: float, z: float, r: float) -> bool:
 ## Rocky outcrops in the forest by the steep parts.
 func _rocks(b: Rect2, rng: RandomNumberGenerator) -> void:
 	for k in 26:
+		BuildPulse.beat()
 		var z := rng.randf_range(b.position.y, b.end.y)
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var x := _centre(z) + side * (_half(z) + rng.randf_range(8.0, 70.0))
@@ -417,6 +426,7 @@ func _nets(dense: PackedVector3Array, plan: Dictionary, rng: RandomNumberGenerat
 	var outer := PackedFloat32Array()  # -1 / +1: side (along x) of the outside of the turn at each point, 0 = none
 	outer.resize(n)
 	for i in range(4, n - 4):
+		BuildPulse.beat()
 		var t0 := dense[i] - dense[i - 4]
 		var t1 := dense[i + 4] - dense[i]
 		t0.y = 0.0
@@ -428,15 +438,18 @@ func _nets(dense: PackedVector3Array, plan: Dictionary, rng: RandomNumberGenerat
 	# extend each turn by 30 m (15 points) on both ends
 	var marks := outer.duplicate()
 	for i in n:
+		BuildPulse.beat()
 		if outer[i] != 0.0:
 			for j in range(maxi(i - 15, 0), mini(i + 16, n)):
 				if marks[j] == 0.0:
 					marks[j] = outer[i]
 	var landing := []
 	for ev in plan.events:
+		BuildPulse.beat()
 		if ev.get("type", "") == "jump":
 			landing.append(Vector2(float(ev.p0.z) - 20.0, float(ev.p1.z) + 120.0))
 	for side in [-1.0, 1.0]:
+		BuildPulse.beat()
 		var run := PackedVector3Array()
 		var kind := ""
 		for i in range(0, n, 3):
@@ -470,6 +483,7 @@ func _net_run(pts: PackedVector3Array, height: float, red: bool) -> void:
 	var u := 0.0
 	var any := false
 	for k in range(1, pts.size()):
+		BuildPulse.beat()
 		var a := pts[k - 1]
 		var c := pts[k]
 		var seg := Vector2(c.x - a.x, c.z - a.z).length()
@@ -545,6 +559,7 @@ func _gates(dense: PackedVector3Array, plan: Dictionary) -> void:
 	var total: float = cum[cum.size() - 1]
 	var air := []
 	for ev in plan.events:
+		BuildPulse.beat()
 		if ev.get("type", "") == "jump":
 			air.append(Vector2(float(ev.p0.z) - 15.0, float(ev.p1.z) + 10.0))
 	# the turns, as distances along the line (their indices are into plan.points, whose own cumulative
@@ -553,6 +568,7 @@ func _gates(dense: PackedVector3Array, plan: Dictionary) -> void:
 	var pts: PackedVector3Array = plan.points
 	var pcum := PathUtil.cumulative(pts)
 	for i in plan.get("turn_i", PackedInt32Array()):
+		BuildPulse.beat()
 		var ti := clampi(int(i), 0, pcum.size() - 1)
 		if pcum[ti] > 40.0 and pcum[ti] < total - 60.0:
 			wanted.append(pcum[ti])
@@ -564,6 +580,7 @@ func _gates(dense: PackedVector3Array, plan: Dictionary) -> void:
 	var ends := wanted.duplicate()
 	ends.append(total - 60.0)
 	for k in ends.size():
+		BuildPulse.beat()
 		var s_next: float = ends[k]
 		var gap := s_next - prev
 		if gap > 130.0:
@@ -579,6 +596,7 @@ func _gates(dense: PackedVector3Array, plan: Dictionary) -> void:
 	var poles := SurfaceTool.new()
 	poles.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for s in all:
+		BuildPulse.beat()
 		var p := PathUtil.polyline_at(dense, cum, s)
 		var flying := false
 		for a in air:
@@ -604,6 +622,7 @@ func _gates(dense: PackedVector3Array, plan: Dictionary) -> void:
 				flag.size = Vector3(0.82, 0.95, 0.02)
 				st.append_from(flag, 0, Transform3D(basis, Vector3(c.x, g + 1.35, c.z)))
 	for pair in [[st, Color(0.85, 0.05, 0.05)], [poles, Color(0.92, 0.92, 0.92)]]:
+		BuildPulse.beat()
 		var mi := MeshInstance3D.new()
 		mi.mesh = pair[0].commit()
 		mi.material_override = PathSubject.make_mat(pair[1], 0.6)
@@ -614,6 +633,7 @@ func _gates(dense: PackedVector3Array, plan: Dictionary) -> void:
 func _dye_lines() -> void:
 	var xforms: Array[Transform3D] = []
 	for c in crests:
+		BuildPulse.beat()
 		if c < _c_z0 or c > _c_z0 + _xc.size():
 			continue
 		for dz in [-6.0, -3.0]:
@@ -644,6 +664,7 @@ func _lifts(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 	var b := PathUtil.bounds_xz(path)
 	# alongside: a straight line over about 900 m, 50 m beyond the edge
 	for _try in 8:
+		BuildPulse.beat()
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var za := rng.randf_range(b.position.y + 100.0, maxf(b.position.y + 110.0, b.end.y - 1000.0))
 		var zb := minf(za + 900.0, b.end.y)
@@ -668,6 +689,7 @@ func _lifts(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 	var candidates := []
 	var z := b.position.y + 300.0
 	while z < b.end.y - 300.0:
+		BuildPulse.beat()
 		var near_crest := false
 		for c in crests:
 			if absf(c - z) < 160.0:
@@ -676,11 +698,13 @@ func _lifts(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 			candidates.append(z)
 		z += 90.0
 	for k in range(candidates.size() - 1, 0, -1):
+		BuildPulse.beat()
 		var j := rng.randi_range(0, k)
 		var tmp = candidates[k]
 		candidates[k] = candidates[j]
 		candidates[j] = tmp
 	for zc in candidates:
+		BuildPulse.beat()
 		var centre := Vector2(_centre(zc), zc)
 		var u := Vector2(1.0, tan(deg_to_rad(16.0))).normalized()
 		var hw := _half(zc) * _cos_at(zc)
@@ -723,6 +747,7 @@ func _lift(towers: PackedVector3Array, height: float) -> void:
 	var steel := PathSubject.make_mat(Color(0.55, 0.57, 0.6), 0.5)
 	steel.metallic = 0.6
 	for i in towers.size():
+		BuildPulse.beat()
 		var g := towers[i]
 		var dir := (towers[mini(i + 1, towers.size() - 1)] - towers[maxi(i - 1, 0)])
 		dir.y = 0.0
@@ -748,11 +773,13 @@ func _lift(towers: PackedVector3Array, height: float) -> void:
 		beam.rotation.y = atan2(dir.x, dir.z) + PI * 0.5
 		host.add_child(beam)
 	for i in towers.size() - 1:
+		BuildPulse.beat()
 		_lift_lines.append([Vector2(towers[i].x, towers[i].z), Vector2(towers[i + 1].x, towers[i + 1].z)])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var chairs: Array[Transform3D] = []
 	for i in towers.size() - 1:
+		BuildPulse.beat()
 		var dir := towers[i + 1] - towers[i]
 		dir.y = 0.0
 		var perp := dir.normalized().cross(Vector3.UP)
@@ -970,6 +997,7 @@ func _in_crowd(x: float, z: float, margin: float) -> bool:
 func _spectators(rng: RandomNumberGenerator) -> void:
 	var dens := Crowd.density()
 	for zone in _crowd_zones:
+		BuildPulse.beat()
 		var side: float = zone[2]
 		var crowd := Crowd.new()
 		crowd.host = host

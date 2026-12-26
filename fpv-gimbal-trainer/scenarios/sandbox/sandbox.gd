@@ -17,6 +17,7 @@ const PROFILE_NAMES := ["Slow", "Medium", "Fast"]
 ## The world is built over several frames (see SandboxWorld.build): LoadingScreen waits for this before it
 ## hides, so the player never sees the half-built map.
 signal build_complete
+var built := false
 
 ## Lens of the gimbal camera (mm), set by the menu.
 static var lens_mm := 24
@@ -65,37 +66,47 @@ func _ready() -> void:
 	set_process(false)
 	set_process_unhandled_input(false)
 	get_tree().paused = false
+	BuildPulse.beat()
 	Vegetation.snow_cover = 0.0
 	Rocks.moss_amount = 0.25
 	_build_environment()
 	if map == "circuit":
 		world = CircuitWorld.new()
 		await world.build(self)
+		BuildPulse.beat()
 		circuit = CircuitTraffic.new()
 		circuit.name = "CircuitTraffic"
 		add_child(circuit)
+		BuildPulse.beat()
 		circuit.setup(world)
 	else:
 		world = SandboxWorld.new()
 		await world.build(self)
+		BuildPulse.beat()
 		traffic = SandboxTraffic.new()
 		traffic.name = "Traffic"
 		add_child(traffic)
 		traffic.setup(world)
+		BuildPulse.beat()
 		people = Pedestrians.new()
 		people.name = "Pedestrians"
 		add_child(people)
 		people.setup(world)
+		BuildPulse.beat()
 		sky = SkyTraffic.new()
 		sky.name = "SkyTraffic"
 		add_child(sky)
 		sky.setup(world)
+		BuildPulse.beat()
 		fauna = SandboxFauna.new()
 		fauna.name = "Fauna"
 		add_child(fauna)
 		fauna.setup(world)
+	BuildPulse.beat()
 	_build_drone()
+	BuildPulse.beat()
 	_build_hud()
+	BuildPulse.beat()
 	grass = GrassField.new()
 	grass.name = "Grass"
 	add_child(grass)
@@ -103,6 +114,8 @@ func _ready() -> void:
 	apply_graphics()
 	set_process(true)
 	set_process_unhandled_input(true)
+	BuildPulse.beat()
+	built = true
 	build_complete.emit()
 
 
@@ -313,22 +326,16 @@ func _process(delta: float) -> void:
 	_update_hud()
 
 
-## Random smooth flight (AutoFlight): the drone follows the autopilot and leans with its acceleration.
+## Random smooth flight (AutoFlight), with the inertia of the drone of a session.
 func _fly_auto(delta: float) -> void:
 	autopilot.step(delta)
-	var p := autopilot.position
-	var push := _obstacle_push(p, drone.radius)  # (safety net: the generated legs are clear already)
+	var push := _obstacle_push(autopilot.position, drone.radius)  # (safety net: the generated legs are clear already)
 	if push.length() > 0.0:
-		p += push
-		autopilot.position = p
-	drone.position = p
+		autopilot.push_out(push)
+	drone.position = autopilot.position
 	drone.velocity = autopilot.velocity
 	drone.heading = autopilot.heading
-	var yaw_basis := Basis(Vector3.UP, drone.heading)
-	var local := yaw_basis.inverse() * autopilot.accel
-	var tilt := yaw_basis * Basis(Vector3.RIGHT, clampf(local.z * 0.05, -0.5, 0.5)) \
-			* Basis(Vector3.BACK, clampf(-local.x * 0.05, -0.5, 0.5))
-	drone.orientation = tilt.get_rotation_quaternion()
+	drone.orientation = autopilot.attitude
 	drone._sync()
 
 
@@ -340,7 +347,8 @@ func _next_mode() -> void:
 	mode = order[(order.find(mode) + 1) % order.size()]
 	match mode:
 		"auto":
-			autopilot.start(world, drone.position, Vector3(-sin(drone.heading), 0.0, -cos(drone.heading)), false, drone.velocity)
+			autopilot.start(world, drone.position, Vector3(-sin(drone.heading), 0.0, -cos(drone.heading)), false, drone.velocity,
+					drone.orientation)
 			drone.armed = true
 		"assisted":
 			_vel = drone.velocity
@@ -382,7 +390,8 @@ func _fly_assisted(delta: float) -> void:
 	var local := yaw_basis.inverse() * acc
 	var tilt := Basis(Vector3.UP, drone.heading) * Basis(Vector3.RIGHT, clampf(local.z * 0.05, -0.5, 0.5)) \
 			* Basis(Vector3.BACK, clampf(-local.x * 0.05, -0.5, 0.5))
-	drone.orientation = tilt.get_rotation_quaternion()
+	# (with the lag of the frame: no snap on a key press, nor when taking over from the automatic flight)
+	drone.orientation = drone.orientation.slerp(tilt.get_rotation_quaternion(), 1.0 - exp(-delta / Airframe.ATTITUDE_LAG))
 	drone._sync()
 
 

@@ -21,6 +21,7 @@ extends RefCounted
 ## colour as albedo - which is the only reason to pass colours at all, and what the two copies of
 ## this helper used to do.
 static func add(parent: Node, mesh: Mesh, xforms: Array[Transform3D], opts := {}) -> MultiMeshInstance3D:
+	BuildPulse.beat()
 	if mesh == null or xforms.is_empty():
 		return null
 	var colours: PackedColorArray = opts.get("colours", PackedColorArray())

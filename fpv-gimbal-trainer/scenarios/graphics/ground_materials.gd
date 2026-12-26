@@ -380,7 +380,10 @@ void fragment() {
 	float lane_x = xz.x / 5.5 + (texture(macro_tex, xz * vec2(0.004, 0.0015)).r - 0.5) * 1.5;
 	float lane = floor(lane_x);
 	float edge_l = 1.0 - smoothstep(0.0, 0.05 + fwidth(lane_x), abs(fract(lane_x) - 0.03));
-	col *= 1.0 - piste * (0.025 * hash12(vec2(lane, 3.0)) + 0.04 * edge_l);
+	// how fresh the grooming is: whole stretches are skied off or wind-packed, and the ridge between two passes
+	// shows here and there only
+	float fresh = smoothstep(0.38, 0.66, m_mid * 0.55 + d1 * 0.3 + m_big * 0.15) * (0.45 + 0.55 * hash12(vec2(lane, 9.0)));
+	col *= 1.0 - piste * (0.025 * hash12(vec2(lane, 3.0)) + 0.04 * edge_l * smoothstep(0.35, 0.6, m_mid));
 
 	// the grain of real snow up close: crust, crystals, the little shadows between them
 	float pfade = detail_fade(dist);
@@ -392,9 +395,13 @@ void fragment() {
 			+ (texture(normal_tex, xz * 0.6).rg * 2.0 - 1.0) * 0.25) * ripple * (1.0 - 0.4 * pfade);
 	float ph = xz.x * 6.2832 / groom_spacing;
 	float aa = clamp(1.0 - fwidth(ph) * 0.6, 0.0, 1.0);
-	float wobble = (texture(detail_tex, xz * vec2(0.05, 0.01)).r - 0.5) * 6.0;
-	float cord = cos(ph + wobble) * aa;
-	vec2 dn = mix(rip, vec2(cord * 0.25 * (1.0 - smoothstep(4.0, 14.0, dist)), 0.0) + rip * 0.3, piste) * (1.0 - far_fade * 0.75);
+	// (one endless cosine drew a fan of ruled lines over the whole piste: each pass has its own phase, the
+	// grooves wander by a few of their widths, crumble grain by grain, and are gone where the snow is worn)
+	float wobble = (texture(detail_tex, xz * vec2(0.11, 0.035)).r - 0.5) * 22.0 + hash12(vec2(lane, 5.0)) * 6.2832;
+	float crumble = smoothstep(0.3, 0.62, texture(detail_tex, xz * vec2(1.9, 0.7)).r);
+	float cord = cos(ph + wobble) * aa * fresh * (0.25 + 0.75 * crumble);
+	vec2 dn = mix(rip, vec2(cord * 0.2 * (1.0 - smoothstep(3.0, 11.0, dist)), 0.0) + rip * mix(0.65, 0.35, fresh), piste)
+			* (1.0 - far_fade * 0.75);
 	vec3 n = normalize(wnrm + vec3(dn.x + det.z * 0.8, 0.0, dn.y + det.w * 0.8));
 
 	float slope = 1.0 - wnrm.y;

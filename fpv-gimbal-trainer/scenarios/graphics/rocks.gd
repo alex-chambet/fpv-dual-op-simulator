@@ -73,6 +73,7 @@ static func mesh(variant: int) -> ArrayMesh:
 
 ## A boulder: an icosphere (subdivided twice) displaced by noise and flattened underneath.
 static func _build(variant: int) -> ArrayMesh:
+	BuildPulse.beat()
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.seed = 71 + variant * 13
@@ -129,6 +130,7 @@ static func _build(variant: int) -> ArrayMesh:
 
 ## One rock as a MeshInstance3D: ground point, size (scale of the unit rock), seed for the shape and yaw.
 static func add(parent: Node3D, ground: Vector3, size: Vector3, seed_value: int) -> MeshInstance3D:
+	BuildPulse.beat()
 	material()  # moss / snow of the current scene
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh(seed_value)

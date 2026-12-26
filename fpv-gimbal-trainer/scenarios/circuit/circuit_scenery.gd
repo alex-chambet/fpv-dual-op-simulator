@@ -133,6 +133,7 @@ static var _terrain_cache := {}
 
 
 func _terrain() -> void:
+	BuildPulse.beat()
 	var b := layout.bounds.grow(190.0)
 	var x_half := maxf(absf(b.position.x), absf(b.end.x)) + 10.0
 	var mi := MeshInstance3D.new()
@@ -178,6 +179,7 @@ func grass_params() -> Dictionary:
 # --- The track itself ------------------------------------------------------------------------
 
 func _surface() -> void:
+	BuildPulse.beat()
 	var n := layout.centre.size()
 	var hw := layout.half_width
 	# run-off (grey asphalt) on both sides, then the gravel of the fastest corners, then the asphalt
@@ -241,6 +243,7 @@ func _band(inner: PackedFloat32Array, outer: PackedFloat32Array, y: float, mat: 
 	var run := 0.0
 	var prev := Vector2.ZERO
 	for c in range(i0, i1 + 1):
+		BuildPulse.beat()
 		var i := (c % n + n) % n
 		var j := ((c + 1) % n + n) % n
 		if c > i0:
@@ -303,6 +306,7 @@ func _kerb_run(side: float, from: int, to: int) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var run := 0.0
 	for c in range(from, to):
+		BuildPulse.beat()
 		var i := c % n
 		var j := (c + 1) % n
 		var seg := layout.centre[i].distance_to(layout.centre[j])
@@ -360,6 +364,7 @@ func _s_band(s0: float, s1: float, lat0: float, lat1: float, y: float, mat: Mate
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps := maxi(2, roundi(absf(s1 - s0) / 2.0))
 	for i in steps:
+		BuildPulse.beat()
 		var sa := lerpf(s0, s1, float(i) / steps)
 		var sb := lerpf(s0, s1, float(i + 1) / steps)
 		var quad := []
@@ -426,6 +431,7 @@ func _pit_lane() -> void:
 # --- Guardrails, fences, hoardings ---------------------------------------------------------------
 
 func _barriers() -> void:
+	BuildPulse.beat()
 	var n := layout.centre.size()
 	var hw := layout.half_width
 	# The rail simply stands at the edge of the run-off. There is nothing to clamp or smooth here:
@@ -459,6 +465,7 @@ func _guardrail(off: PackedFloat32Array, side: float) -> void:
 	var board_run := 0          # hoardings come in runs of the same colour, not one by one
 	var board_tint: Color = palette[0]
 	for i in n:
+		BuildPulse.beat()
 		var j := (i + 1) % n
 		var pa := _rail_point(off, i)
 		var pb := _rail_point(off, j)
@@ -531,6 +538,7 @@ func _rail_point(off: PackedFloat32Array, i: int) -> Vector3:
 
 ## The pit building, the pit wall and the main grandstand along the start / finish straight.
 func _pit_complex() -> void:
+	BuildPulse.beat()
 	var grey := _mat("concrete", Color(0.62, 0.62, 0.6), 0.85)
 	var dark := _mat("pit_dark", Color(0.18, 0.19, 0.22), 0.6)
 	var white := _mat("pit_white", Color(0.88, 0.89, 0.9), 0.7)
@@ -569,6 +577,7 @@ func _pit_complex() -> void:
 ## The landmarks of the circuit: the big grandstand of the Mercedes-Arena, the stands of the main
 ## corners, the Dunlop bridge and the marshal posts.
 func _structures() -> void:
+	BuildPulse.beat()
 	var lap := layout.lap_length
 	var full := CircuitTrack.LAP_LENGTH
 	for z in _stands:
@@ -692,6 +701,7 @@ func _grandstand(z: Dictionary) -> void:
 	var length := absf(s1 - s0)
 	var steps := maxi(4, roundi(length / 5.0))
 	for r in rows:
+		BuildPulse.beat()
 		var off := base_off + r * 1.5
 		var h := 0.7 + r * 0.95
 		for i in steps:
@@ -736,6 +746,7 @@ func _grandstand(z: Dictionary) -> void:
 	# the stand blocks the line of sight and keeps the automatic drone above it (rough blocks)
 	var marks := maxi(3, roundi(length / 18.0))
 	for i in marks:
+		BuildPulse.beat()
 		var p := layout.side_point(lerpf(s0, s1, (i + 0.5) / marks), side * (base_off + rows * 0.75))
 		_obstacle(p, 0.0, rows * 0.9, length / marks * 0.5, top + (3.5 if roof else 0.0), false)
 	_stand_solids(s0, s1, side, rows, base_off, steps)
@@ -871,11 +882,13 @@ func _marshal_posts() -> void:
 ## Spruce forest of the Eifel all around the circuit, and a few groups in the infield; nothing within
 ## TREE_CLEAR of the track, nothing where a structure already stands.
 func _vegetation() -> void:
+	BuildPulse.beat()
 	var b := layout.bounds.grow(170.0)
 	var grounds := PackedVector3Array()
 	var scales := PackedFloat32Array()
 	var tries := 5200
 	for _i in tries:
+		BuildPulse.beat()
 		var x := rng.randf_range(b.position.x, b.end.x)
 		var z := rng.randf_range(b.position.y, b.end.y)
 		var q := layout.nearest(x, z)

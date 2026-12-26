@@ -68,6 +68,7 @@ func configure() -> void:
 	var zs: Array[float] = []
 	var tries := 0
 	while zs.size() < count and tries < 400:
+		BuildPulse.beat()
 		tries += 1
 		var zc := rng.randf_range(85.0, face_end - 45.0)
 		var ok := true
@@ -78,6 +79,7 @@ func configure() -> void:
 			zs.append(zc)
 	zs.sort()
 	for zc in zs:
+		BuildPulse.beat()
 		_bz.append(zc)
 		_bamp.append(rng.randf_range(4.0, 9.0))
 		_bph.append(rng.randf() * TAU)
@@ -99,6 +101,7 @@ func configure() -> void:
 	# islands of rock on the face, away from the bands
 	tries = 0
 	while _isl.size() < 20 and tries < 400:
+		BuildPulse.beat()
 		tries += 1
 		var ix := rng.randf_range(-FACE_W + 15.0, FACE_W - 15.0)
 		var iz := rng.randf_range(45.0, face_end + 40.0)
@@ -118,6 +121,7 @@ func configure() -> void:
 	var z := 60.0
 	var steep := false
 	while z < face_end:
+		BuildPulse.beat()
 		var length := rng.randf_range(60.0, 110.0)
 		var g := rng.randf_range(0.95, 1.15) if steep else rng.randf_range(0.72, 0.88)
 		sections.append([z, g, rng.randf_range(18.0, 38.0)])
@@ -136,6 +140,7 @@ func configure() -> void:
 	var si := 0
 	var prev_g: float = sections[0][1]
 	for k in n:
+		BuildPulse.beat()
 		var zk := Z_BACK + k
 		while si + 1 < sections.size() and zk >= float(sections[si + 1][0]):
 			prev_g = float(sections[si][1])
@@ -149,9 +154,11 @@ func configure() -> void:
 	_fh.resize(n)
 	_fh[0] = 0.0
 	for k in range(1, n):
+		BuildPulse.beat()
 		_fh[k] = _fh[k - 1] - 0.5 * (grade[k - 1] + grade[k])
 	var h0 := _fh[int(Z_RIDGE - Z_BACK)]
 	for k in n:
+		BuildPulse.beat()
 		_fh[k] -= h0
 	start.y = base_height(start.x, start.z)
 
@@ -335,6 +342,7 @@ func build_terrain(path: PackedVector3Array, _plan: Dictionary) -> void:
 	prng.seed = 515 + host.world_seed
 	# the cliffs: irregular patches of rock along the band, wider here, broken there
 	for k in _bz.size():
+		BuildPulse.beat()
 		var x := -X_HALF
 		while x <= X_HALF:
 			if band_rock(k, x) > 0.5:
@@ -342,10 +350,12 @@ func build_terrain(path: PackedVector3Array, _plan: Dictionary) -> void:
 				ground_mask.add_disc(Vector2(x + prng.randf_range(-1.0, 1.0), band_z(k, x) + prng.randf_range(-2.0, 2.5)), r, red)
 			x += 3.0
 	for o in _isl:
+		BuildPulse.beat()
 		ground_mask.add_disc(Vector2(o.x, o.y), o.z * 0.9, red)
 	# rock showing on the crests of the biggest spines
 	var gz := 40.0
 	while gz < face_end:
+		BuildPulse.beat()
 		var gx := -FACE_W
 		while gx < FACE_W:
 			var r := clampf(1.0 - 1.7 * absf(_n_cross.get_noise_2d(gx, gz * 0.22)), 0.0, 1.0)
@@ -444,6 +454,7 @@ func _free(x: float, z: float, r: float, h: float, path_margin := 4.0) -> bool:
 ## Rocks along the cliffs of the bands: a row of big blocks in the cliff face (its rock looks broken, not smooth).
 func _band_rocks(rng: RandomNumberGenerator) -> void:
 	for k in _bz.size():
+		BuildPulse.beat()
 		var x := -FACE_W - 10.0
 		while x < FACE_W + 10.0:
 			var rock := band_rock(k, x)
@@ -462,6 +473,7 @@ func _band_rocks(rng: RandomNumberGenerator) -> void:
 ## The islands of rock on the face: a few blocks breaking out of their mound.
 func _rock_islands(rng: RandomNumberGenerator) -> void:
 	for o in _isl:
+		BuildPulse.beat()
 		for _r in rng.randi_range(2, 5):
 			var x := o.x + rng.randf_range(-0.6, 0.6) * o.z
 			var z := o.y + rng.randf_range(-0.6, 0.6) * o.z
@@ -477,6 +489,7 @@ func _rock_islands(rng: RandomNumberGenerator) -> void:
 ## The rocky ridges on both sides of the face: big blocks and buttresses.
 func _flank_rocks(rng: RandomNumberGenerator) -> void:
 	for _i in 110:
+		BuildPulse.beat()
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var x := side * rng.randf_range(FACE_W - 15.0, X_HALF - 15.0)
 		var z := rng.randf_range(Z_RIDGE - 60.0, face_end + 120.0)
@@ -494,6 +507,7 @@ func _boulders(rng: RandomNumberGenerator) -> void:
 	var sizes := PackedFloat32Array()
 	var amount := int(220 * GraphicsSettings.detail_amount())
 	for _i in amount:
+		BuildPulse.beat()
 		var x := rng.randf_range(-FACE_W, FACE_W)
 		var z := rng.randf_range(10.0, face_end + 150.0)
 		var s := rng.randf_range(0.35, 1.2)
@@ -509,6 +523,7 @@ func _trees(rng: RandomNumberGenerator) -> void:
 	var placed := 0
 	var tries := 0
 	while placed < 170 and tries < 2500:
+		BuildPulse.beat()
 		tries += 1
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var x := side * rng.randf_range(60.0, X_HALF - 10.0)
@@ -567,6 +582,7 @@ func _finish_area(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 	var xforms: Array[Transform3D] = []
 	var x := fp.x - 12.0
 	while x < fp.x + 12.0:
+		BuildPulse.beat()
 		xforms.append(Transform3D(Basis(), Vector3(x + 0.5, ground(x + 0.5, finish_z) + 0.03, finish_z)))
 		x += 1.0
 	var box := BoxMesh.new()
@@ -576,6 +592,7 @@ func _finish_area(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 	# inflatable arch (half of a torus standing on the snow), not where the drone flies
 	var arch_ok := true
 	for k in 17:
+		BuildPulse.beat()
 		var a := PI * k / 16.0
 		var ax := fp.x + cos(a) * 7.0
 		if _in_flight(ax, finish_z, 4.5, ground(ax, finish_z) + sin(a) * 7.0 + 2.0):
@@ -601,6 +618,7 @@ func _finish_area(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 	# spectators along both sides of the run-out, behind banners
 	var dens := Crowd.density()
 	for sd in [-1.0, 1.0]:
+		BuildPulse.beat()
 		var crowd := Crowd.new()
 		crowd.host = host
 		var z := finish_z - 50.0
@@ -648,6 +666,7 @@ func _finish_area(path: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 	var wside := -1.0 if wc.x > 0.0 else 1.0
 	var wx: float = wc.x + wside * rng.randf_range(45.0, 70.0)
 	for _i in int(70 * dens):
+		BuildPulse.beat()
 		var px := wx + rng.randf_range(-9.0, 9.0)
 		var pz := wz + rng.randf_range(-4.0, 4.0)
 		if _free(px, pz, 0.4, 2.2, 8.0):

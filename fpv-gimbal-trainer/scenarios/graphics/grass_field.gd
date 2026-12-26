@@ -208,6 +208,7 @@ func apply_quality() -> void:
 	var half := (n - 1) * 0.5
 	var k := 0
 	for iz in n:
+		BuildPulse.beat()
 		for ix in n:
 			# basis = identity, origin = offset of the cell from the centre of the grid
 			buf[k] = 1.0
@@ -243,6 +244,7 @@ static func _clump_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b in 12:
+		BuildPulse.beat()
 		var a := TAU * b / 12.0 * 2.4 + rng.randf_range(-0.4, 0.4)
 		var r := sqrt(rng.randf()) * 0.3
 		var root := Vector3(cos(a) * r, 0.0, sin(a) * r)

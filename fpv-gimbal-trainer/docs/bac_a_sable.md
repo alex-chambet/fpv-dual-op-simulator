@@ -51,10 +51,14 @@ retenu d'une partie à l'autre.
   que si le carrefour est libre.
 - `auto_flight.gd` : le pilote automatique. Un générateur enchaîne sans fin des tronçons le long des routes (juste
   au-dessus des toits dans le village, au-dessus des arbres à la campagne) et des traversées libres à 16 - 45 m, tous
-  vérifiés contre les bâtiments et les arbres. Le drone est un point matériel dont l'accélération (3,2 m/s² au plus)
-  est elle-même lissée : pas de changement brusque de direction ni de vitesse, virages arrondis, vitesse réduite dans
-  les virages serrés. Mesuré sur 10 minutes : accélération max 3,6 m/s², variation d'accélération max environ
-  8 m/s³, aucune collision, toute la carte parcourue.
+  vérifiés contre les bâtiments et les arbres. La ligne prévue est celle d'un point dont l'accélération (3,2 m/s² au
+  plus) est elle-même lissée : pas de changement brusque de direction ni de vitesse, virages arrondis, vitesse
+  réduite dans les virages serrés.
+  Le drone n'est pas posé sur cette ligne : il la poursuit avec **la même masse qu'en session** (`flight/airframe.gd`,
+  partagé avec `FlightPath`) et les mêmes réglages (`RUN_WANDER`, `RUN_PUMP`, `RUN_TURB_*` de `scenario_base.gd`), qui
+  montent progressivement au décollage et à la reprise après un autre mode. Mesuré sur 40 minutes (deux cartes) :
+  écart à la ligne 0,3 m (p95), 0,5 m au plus ; accélération 3,6 m/s² (p95), 5,1 au plus ; inclinaison 20° (p95), 26°
+  au plus ; aucune collision, jamais à moins de 3 m d'un obstacle.
   Chaque tronçon est vérifié sur la ligne droite **et à l'altitude d'arrivée** : le drone monte ou descend d'emblée
   (3 m/s) puis vole à plat, donc bien sous la ligne droite quand il redescend d'une traversée haute. Sans cela il
   passait de temps en temps dans un toit ou une cime : sur 40 vols de 5 minutes en campagne (123 km), 2 traversées

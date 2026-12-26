@@ -60,6 +60,7 @@ static func own_tail_lights(car: Node3D) -> Array[MeshInstance3D]:
 
 
 static func build(parent: Node3D, color: Color, style := 0) -> Array[MeshInstance3D]:
+	BuildPulse.beat()
 	var ch := Node3D.new()
 	ch.name = "Chassis"
 	parent.add_child(ch)
@@ -108,6 +109,7 @@ static func build(parent: Node3D, color: Color, style := 0) -> Array[MeshInstanc
 ## diffuser, slicks on wide rims, tow hooks and a roof hatch. Returns
 ## {"wheels": [MeshInstance3D], "brake_lights": [MeshInstance3D], "wheel_radius": float}.
 static func race(car: Node3D, colour: Color, accent: Color) -> Dictionary:
+	BuildPulse.beat()
 	var parent := Node3D.new()  # the sprung part: everything below but the wheels
 	parent.name = "Chassis"
 	car.add_child(parent)
@@ -389,6 +391,7 @@ static func _body_loft(skin: SurfaceTool, dark: SurfaceTool, rings: Array, arche
 
 
 static func _body_mesh(style: int) -> ArrayMesh:
+	BuildPulse.beat()
 	var key := "body/%d" % style
 	if _cache.has(key):
 		return _cache[key]
@@ -630,6 +633,8 @@ static func _disc(st: SurfaceTool, c: Vector3, r: float, n: Vector3, sides: int)
 		var a1 := TAU * (k + 1) / sides
 		var p0 := c + Vector3(cos(a0) * r, 0, sin(a0) * r)
 		var p1 := c + Vector3(cos(a1) * r, 0, sin(a1) * r)
-		for v in ([c, p1, p0] if n.y > 0.0 else [c, p0, p1]):
+		# clockwise seen from the side n points to (Godot's front faces): wound the other way round, the
+		# near rim was culled and the far one showed through a hollow tyre
+		for v in ([c, p0, p1] if n.y > 0.0 else [c, p1, p0]):
 			st.set_normal(n)
 			st.add_vertex(v)

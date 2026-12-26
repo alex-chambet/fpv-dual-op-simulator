@@ -250,6 +250,7 @@ func _ready() -> void:
 		SessionScorer.next_label = "" if replay_active else "Next random session (N)"
 		_apply_difficulty(matrix.params)
 
+	BuildPulse.beat()
 	_build_scenario()
 
 	if matrix_active:
@@ -258,7 +259,9 @@ func _ready() -> void:
 		drift_events.clear()
 		_place_barriers()
 
+	BuildPulse.beat()
 	subject.curve = make_curve(subject_pts)
+	BuildPulse.beat()
 	add_child(subject)
 	flight.curve = make_curve(drone_pts)
 	flight.ground_fn = _clearance_fn()
@@ -269,9 +272,11 @@ func _ready() -> void:
 	_subj_cum = cumulative(subject_pts)
 	_drone_cum = cumulative(drone_pts)
 	_build_ratio_map()
+	BuildPulse.beat()
 	var voice: Array = _audio_subject()
 	if voice.size() == 2:
 		start_audio(voice[0], voice[1])
+	BuildPulse.beat()
 	if matrix_active and matrix.two_player:
 		duo = DuoSession.new()
 		duo.setup(self)
@@ -279,7 +284,12 @@ func _ready() -> void:
 		# 1 player: the drone's own view, small, bottom right
 		drone_pip = DronePip.new()
 		add_child(drone_pip)
-		drone_pip.setup(flight.body, $HUD)
+		var pace := subject.base_speed
+		if not subject.speed_profile.is_empty():
+			pace = 0.0
+			for v in subject.speed_profile:
+				pace += v / subject.speed_profile.size()
+		drone_pip.setup(flight, pace * _drone_cum[-1] / maxf(_subj_cum[-1], 1.0), $HUD)
 
 	# Start with the subject framed (the rig aligns itself on the first frames). The scene may be left
 	# (Esc, Enter) before these frames have passed.

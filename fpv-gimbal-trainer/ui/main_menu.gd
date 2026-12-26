@@ -68,7 +68,7 @@ const SANDBOX_MAPS := [
 		"subtitle": "Nürburgring : 9 voitures de course, 6 classes",
 		"text": "Le Nürburgring (Grand-Prix-Strecke) à l'échelle 1/2, avec neuf voitures de six classes qui tournent à leur propre rythme : deux GT3, deux GT4, deux tourismes, une historique, une GT de route et la safety car. Elles se rattrapent et se doublent toutes seules. Retour arrière en jeu : le drone revient sur la ligne de départ."},
 ]
-const VERSION := "Version 2.3"
+const VERSION := "Version 2.4"
 const THUMBS := "res://ui/thumbs/%s.png"
 
 ## Page to open the next time the menu is shown ("home", "play", "setup"), and in which mode.
@@ -375,15 +375,15 @@ func _build_home() -> Control:
 	return root
 
 
-## The "new version available" banner, top of the home page, closed with the cross (until the next launch).
+## The "new version available" banner, bottom of the home page, closed with the cross (until the next launch).
 func _show_update_banner(parent: Control, tag: String, url: String) -> void:
 	if parent.has_node("UpdateBanner"):
 		return
 	var bar := PanelContainer.new()
 	bar.name = "UpdateBanner"
-	bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bar.position.y = 18
+	# the page is a container: without these it stretches the banner over every button
+	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bar.size_flags_vertical = Control.SIZE_SHRINK_END
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	bar.add_child(row)
@@ -393,12 +393,15 @@ func _show_update_banner(parent: Control, tag: String, url: String) -> void:
 	var link := LinkButton.new()
 	link.text = "Télécharger"
 	link.uri = url
+	link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(link)
 	var close := Button.new()
 	close.text = "✕"
 	close.flat = true
 	close.tooltip_text = "Fermer"
-	close.pressed.connect(bar.queue_free)
+	close.pressed.connect(func():
+		UpdateCheck.dismiss()
+		bar.queue_free())
 	row.add_child(close)
 	parent.add_child(bar)
 
@@ -899,7 +902,7 @@ func _start_sandbox() -> void:
 	return_mode = SANDBOX
 	DuoSession.dual_screen = _screens_opt.selected == 1
 	Sandbox.lens_mm = SessionConfig.LENSES[_lens_opt.selected]
-	LoadingScreen.run(func(): get_tree().change_scene_to_file("res://scenarios/sandbox/sandbox.tscn"))
+	LoadingScreen.open_scene("res://scenarios/sandbox/sandbox.tscn")
 
 
 ## Launches a test level straight from its card: no setup page, no session, nothing saved.
@@ -912,7 +915,7 @@ func _start_test(id: String) -> void:
 		return_page = "play"
 		return_mode = TEST
 		var scene := str(t.scene)
-		LoadingScreen.run(func(): get_tree().change_scene_to_file(scene))
+		LoadingScreen.open_scene(scene)
 		return
 
 

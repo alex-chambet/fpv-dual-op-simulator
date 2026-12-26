@@ -250,6 +250,7 @@ func build(range_end := 900.0) -> void:
 
 func _make(mesh: Mesh, mat: Material, xforms: Array[Transform3D], data: PackedColorArray, shadows: bool,
 		range_end: float) -> void:
+	BuildPulse.beat()
 	if xforms.is_empty():
 		return
 	var mmi := MeshBatch.add(self, mesh, xforms, {"material": mat, "custom": data,

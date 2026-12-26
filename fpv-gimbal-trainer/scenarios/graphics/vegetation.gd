@@ -172,6 +172,7 @@ static func place(parent: Node3D, kind: String, xforms: Array[Transform3D], cust
 		buckets[key].append(i)
 	var detail := GraphicsSettings.tree_detail_distance()
 	for key in buckets:
+		BuildPulse.beat()
 		var items: Array = buckets[key]
 		var batch: Array[Transform3D] = []
 		var tints := PackedColorArray()
@@ -304,6 +305,7 @@ static func _conifer(lod: int, variant: int) -> ArrayMesh:
 	var y := 1.15 + rng.randf() * 0.1
 	var ang := rng.randf() * TAU
 	while y < 6.7:
+		BuildPulse.beat()
 		var t := (y - 1.1) / 5.9
 		# a spruce is not a cone: the whorls of a year are longer or shorter than their neighbours
 		var r := 1.95 * (7.1 - y) / 5.95 * rng.randf_range(0.8, 1.04)
@@ -326,6 +328,7 @@ static func _conifer(lod: int, variant: int) -> ArrayMesh:
 		y += step * rng.randf_range(0.85, 1.15) * (1.0 - 0.3 * t if lod == 0 else 1.0)
 	# the last shoots, and the leader: two crossed cards standing on the trunk
 	for k in 3:
+		BuildPulse.beat()
 		var a2 := TAU * k / 3.0 + rng.randf()
 		if lod == 0:
 			_bough(st, Vector3(0, 6.55, 0), a2, 0.42, -0.7, 1.0, rng, false)
@@ -373,6 +376,7 @@ static func _bough(st: SurfaceTool, base: Vector3, ang: float, length: float, dr
 		var r := mid + side * width * 0.5 - Vector3.UP * (hang - roll)
 		rows.append([mid, l, r, s])
 	for k in 3:
+		BuildPulse.beat()
 		var r0: Array = rows[k]
 		var r1: Array = rows[k + 1]
 		var along := (Vector3(r1[0]) - Vector3(r0[0])).normalized()
@@ -396,6 +400,7 @@ static func _bough(st: SurfaceTool, base: Vector3, ang: float, length: float, dr
 	var lean := side * rng.randf_range(-0.25, 0.25) * drop
 	var nc := (d * 0.7 + Vector3.UP * 0.25 + side * (0.4 if rnd > 0.5 else -0.4)).normalized()
 	for pair in [[0, 1], [1, 3]]:  # (two quads are enough for what hangs)
+		BuildPulse.beat()
 		var r0: Array = rows[pair[0]]
 		var r1: Array = rows[pair[1]]
 		var s0: float = r0[3]
@@ -510,6 +515,7 @@ static func cluster(st: SurfaceTool, c: Vector3, rc: float, crown: Vector3, lod:
 		pts.append(c + ax * rc * rng.randf_range(0.42, 0.6))
 	var faces := [[0, 2, 4], [4, 2, 1], [1, 2, 5], [5, 2, 0], [4, 3, 0], [1, 3, 4], [5, 3, 1], [0, 3, 5]]
 	for f in faces:
+		BuildPulse.beat()
 		for idx in f:
 			var p: Vector3 = pts[idx]
 			var n := (p - crown).normalized()
@@ -518,6 +524,7 @@ static func cluster(st: SurfaceTool, c: Vector3, rc: float, crown: Vector3, lod:
 	var size := rc * (1.45 if lod == 0 else 1.8)
 	var outward := (c - crown).normalized()
 	for i in cards:
+		BuildPulse.beat()
 		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.7, 1), rng.randf_range(-1, 1)).normalized()
 		dir = (dir + outward * 0.55).normalized()
 		var p := c + dir * rc * rng.randf_range(0.55, 1.0)

@@ -138,7 +138,7 @@ Dans le bac à sable : **M** change de mode de vol (auto, clavier, acro), **Reto
 
 **Compte à rebours** : le 3 - 2 - 1 avant le départ s'affiche en grand au milieu de l'écran (puis « GO »), pour que le cadreur soit prêt.
 
-**Vue du drone** : en 1 joueur, une petite incrustation en bas à droite montre ce que voit la caméra FPV du drone (dans l'axe du nez, inclinée de 25°), pour savoir dans quelle direction il regarde. Elle se désactive dans Échap > Gameplay (« Vue du drone »). L'image est stable : le drone s'incline pour accélérer comme un vrai multirotor, mais sans bascule brutale, et le stationnaire de l'attente du départ reste à ±1-2°, comme à la main.
+**Vue du drone** : en 1 joueur, une petite incrustation en bas à droite montre ce que voit la caméra FPV du drone (dans l'axe du nez), pour savoir dans quelle direction il regarde. Elle se désactive dans Échap > Gameplay (« Vue du drone »). Le drone y vole nez en bas, d'autant plus qu'il va vite, comme un vrai multirotor qui lutte contre l'air ; l'angle de sa caméra est réglé d'avance pour la vitesse et la pente de la session, et l'image a la courbure d'un objectif FPV. Cette inclinaison ne sert qu'à l'image : le vol et les replays n'en dépendent pas. L'image est stable, sans bascule brutale, et le stationnaire de l'attente du départ reste à ±1-2°, comme à la main.
 
 **Conseil pour le niveau Expert** : réglez la sensibilité gimbal sur Rapide (menu de la session, ou Échap > Gameplay). Les croisements demandent des pointes de plus de 100 °/s.
 

@@ -273,9 +273,20 @@ libellés donnent l'angle, parce que c'est comme ça qu'on le règle sur une cam
   5 km un pixel fait plusieurs mètres : le bruit changeait d'un pixel à l'autre et les seuils avec lui, d'où du sel
   et du poivre à la place de faces et de champs de neige. Maintenant la roche et la neige sont décidées par **la
   forme de la montagne** — sa vraie pente (`rock_slope`), plus des nervures et des couloirs étirés dans la hauteur
-  sur les parois — et la normale bosselée, plus douce (bruit large, échantillonné à 14 m), ne sert plus qu'à
-  accrocher la lumière. Sous la neige, la roche apparaît dès une pente plus faible (0,10) que sur une montagne
-  d'herbe (0,24).
+  sur les parois.
+
+  **Le relief est dans le maillage, plus dans une texture.** La normale bosselée dessinait encore les mêmes
+  vermicelles sur toutes les montagnes et cachait leur forme : elles paraissaient plates. `_hills_mesh` creuse
+  maintenant contreforts, couloirs et arêtes dans les massifs de plus de 400 m (138 000 triangles au lieu de
+  24 000 ; les collines gardent leur forme). Chaque point retient s'il est en creux ou en crête (couleur du sommet) :
+  la neige tient dans les creux, les crêtes sont dégarnies, et le fond des couloirs est plus sombre et plus bleu.
+  Coût : environ 0,15 s de chargement.
+- **Piste damée** (`ground_materials.gd`, `SNOW`) : les sillons étaient un seul cosinus sur toute la piste, qui
+  dessinait un éventail de lignes à la règle. Chaque passage de dameuse a maintenant son décalage, les sillons
+  ondulent, s'effritent et disparaissent là où la neige est usée.
+- **Chaussures de ski** (`athlete_model.gd`, `_boot_mesh`) : une coque arrondie fixée **sur le ski**, entre butée et
+  talonnière, et un collier qui suit le tibia. Elles étaient des boîtes accrochées à l'os du pied, qui bascule avec
+  le tibia : la pointe traversait le ski. Chaque ski suit désormais son pied (le ski intérieur avance en virage).
 - **Athlètes** (`scenarios/subjects/athlete_model.gd`) : skieurs, coureurs et vététistes sont un mannequin articulé et
   animé : position de ski et recherche de vitesse avec skis, bâtons, casque et masque ; foulée qui passe de la marche
   au sprint selon la vitesse, avec casquette et dossard ; pédalage sur un VTT détaillé (roue libre au-delà de
@@ -299,3 +310,12 @@ libellés donnent l'angle, parce que c'est comme ça qu'on le règle sur une cam
 
 Ce qui peut cacher le sujet (arbres, haies, rochers) reste écarté des lignes de vue prévues par la session : les
 nouveaux éléments décoratifs ne changent pas la difficulté ni le score.
+
+## Écran de chargement
+
+La construction d'un niveau reste d'un seul bloc (l'ordre compte pour les replays). Les longues boucles appellent
+`BuildPulse.beat()` : toutes les 33 ms au plus, l'écran de chargement se dessine et la fenêtre répond à Windows. Toute
+nouvelle boucle longue doit faire de même (une ligne, sans effet hors chargement ; fil principal seulement).
+Avant la première construction, `LoadingScreen._wake_renderer()` dessine une petite image 3D cachée : sans elle, le
+moteur chargeait d'un coup, après la construction, un second jeu de variantes de shaders (3 à 4 s figées).
+Plus long blocage mesuré : 4 à 9 s avant, moins de 1 s après (RTX 4070), shaders déjà en cache.

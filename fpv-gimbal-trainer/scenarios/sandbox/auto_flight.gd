@@ -8,16 +8,29 @@ extends RefCounted
 ## Every leg is checked against the buildings and trees (the queue only holds legs that are clear), the drone
 ## stays inside the map and never goes lower than MIN_AGL above the ground (after take-off).
 ##
-## The drone is a point mass that follows the waypoints with a bounded acceleration, itself low-passed: the jerk is
-## bounded, so the path has no sudden change of direction or speed (bends are rounded, the speed drops in sharp
+## The planned line is that of a point that follows the waypoints with a bounded acceleration, itself low-passed: the
+## jerk is bounded, so it has no sudden change of direction or speed (bends are rounded, the speed drops in sharp
 ## turns, climbs and descents are gentle). The first waypoint is straight above the take-off spot: the drone lifts
 ## off by itself.
+##
+## The drone does not sit on that line: it chases it with the same mass as in the sessions (Airframe, same wander,
+## pumping and turbulence), so an operator who sets up a gimbal here finds the same drone in a scored run.
 
 const A_MAX := 3.2        ## horizontal acceleration limit, m/s2
 const A_VERT := 1.8       ## vertical acceleration limit, m/s2
 const ACC_TAU := 0.7      ## low-pass of the acceleration (s): bounds the jerk
 const MIN_AGL := 4.0
 const BOUND := 680.0
+const FLOOR := 0.15       ## m, the drone resting on the ground (FpvDrone.radius)
+## Yaw: rate asked per radian of error (1/s), its limit (rad/s) and its lag (s) - the nose starts and stops
+## turning gently instead of jumping to full rate when the drone leaves its hover.
+const YAW_GAIN := 1.6
+const YAW_MAX := 1.2
+const YAW_LAG := 0.35
+## The hand of the pilot comes in over this height (m) and time (s): nothing moves a drone standing on the ground,
+## nor one just taken over from another mode.
+const HAND_AGL := 5.0
+const HAND_TIME := 3.0
 
 ## The map: a SandboxWorld or a CircuitWorld (same ground / push / roads interface).
 var world
@@ -25,18 +38,26 @@ var world
 ## (no tall trees). Both come from the world when it says so.
 var area := Rect2(-BOUND, -BOUND, 2.0 * BOUND, 2.0 * BOUND)
 var village_r := SandboxWorld.VILLAGE_R
+## The drone: where it is, its speed, its attitude and its heading.
 var position := Vector3.ZERO
 var velocity := Vector3.ZERO
+var attitude := Quaternion.IDENTITY
 var heading := 0.0
-## Smoothed acceleration (m/s2), for the lean of the body.
-var accel := Vector3.ZERO
+## The planned line it chases: position, speed, smoothed acceleration.
+var line := Vector3.ZERO
+var line_velocity := Vector3.ZERO
+var line_accel := Vector3.ZERO
 
+var _air := Airframe.new()
+var _t := 0.0
+var _yaw_rate := 0.0
 var _rng := RandomNumberGenerator.new()
 var _queue: Array[Dictionary] = []   # {p, speed, r}
 
 
-## Starts at `pos`: lifting off from the ground (takeoff) or taking over a drone already flying with velocity `vel`.
-func start(w, pos: Vector3, look: Vector3, takeoff := true, vel := Vector3.ZERO) -> void:
+## Starts at `pos`: lifting off from the ground (takeoff) or taking over a drone already flying with velocity `vel`
+## and attitude `att`.
+func start(w, pos: Vector3, look: Vector3, takeoff := true, vel := Vector3.ZERO, att = null) -> void:
 	world = w
 	if w.has_method("flight_area"):
 		area = w.call("flight_area")
@@ -44,8 +65,17 @@ func start(w, pos: Vector3, look: Vector3, takeoff := true, vel := Vector3.ZERO)
 	_rng.randomize()
 	position = pos
 	velocity = vel
-	accel = Vector3.ZERO
+	line = pos
+	line_velocity = vel
+	line_accel = Vector3.ZERO
 	heading = atan2(-look.x, -look.z)
+	attitude = att if att != null else Quaternion(Vector3.UP, heading)
+	_yaw_rate = 0.0
+	_t = 0.0
+	_air.set_seed(_rng.randi() % 100000)
+	_air.ground_fn = Callable(world, "ground")
+	_air.floor_height = FLOOR
+	_air.start(pos, vel, attitude)
 	_queue.clear()
 	if takeoff:
 		_queue.append({"p": pos + Vector3(0, 12.0, 0), "speed": 2.5, "r": 3.0})
@@ -58,52 +88,83 @@ func step(dt: float) -> void:
 	while _queue.size() < 8:
 		_extend()
 	var w: Dictionary = _queue[0]
-	var to: Vector3 = w.p - position
-	var to_h := Vector3(to.x, 0.0, to.z)
-	var vel_h := Vector3(velocity.x, 0.0, velocity.z)
-	var reach: float = maxf(float(w.r), vel_h.length() * 1.6)
-	if to_h.length() < reach and absf(to.y) < 12.0 and _queue.size() > 1:
+	var to: Vector3 = w.p - line
+	var reach: float = maxf(float(w.r), Vector2(line_velocity.x, line_velocity.z).length() * 1.6)
+	if Vector2(to.x, to.z).length() < reach and absf(to.y) < 12.0 and _queue.size() > 1:
 		_queue.pop_front()
-		return step_target(dt)
-	step_target(dt)
+	_step_line(dt)
+	_step_yaw(dt)
+	_step_drone(dt)
 
 
-func step_target(dt: float) -> void:
+## Moves the drone and its line together, out of an obstacle.
+func push_out(push: Vector3) -> void:
+	line += push
+	position += push
+	_air.shift(push)
+
+
+## The planned line, towards the first waypoint of the queue.
+func _step_line(dt: float) -> void:
 	var w: Dictionary = _queue[0]
-	var to: Vector3 = w.p - position
+	var to: Vector3 = w.p - line
 	var to_h := Vector3(to.x, 0.0, to.z)
-	var vel_h := Vector3(velocity.x, 0.0, velocity.z)
+	var vel_h := Vector3(line_velocity.x, 0.0, line_velocity.z)
 	var dir := to_h.normalized() if to_h.length() > 0.01 else Vector3.ZERO
 	# slower in sharp turns and close to the ground (take-off), never stopping
 	var turn := 0.0
 	if vel_h.length() > 1.0 and dir != Vector3.ZERO:
 		turn = clampf(vel_h.angle_to(dir) / PI, 0.0, 1.0)
-	var agl: float = position.y - world.ground(position.x, position.z)
+	var agl: float = line.y - world.ground(line.x, line.z)
 	var factor := lerpf(1.0, 0.4, turn) * smoothstep(1.5, 7.0, agl)
 	var want := dir * float(w.speed) * factor
 	want.y = clampf(to.y * 0.5, -3.0, 3.5)
-	var a_cmd := (want - velocity) / 0.9
+	var a_cmd := (want - line_velocity) / 0.9
 	var ah := Vector2(a_cmd.x, a_cmd.z)
 	if ah.length() > A_MAX:
 		ah = ah.normalized() * A_MAX
 	a_cmd = Vector3(ah.x, clampf(a_cmd.y, -A_VERT, A_VERT), ah.y)
-	accel += (a_cmd - accel) * (1.0 - exp(-dt / ACC_TAU))
-	velocity += accel * dt
-	position += velocity * dt
-	var floor_y: float = world.ground(position.x, position.z) + 0.15
-	if position.y < floor_y:
-		position.y = floor_y
-		velocity.y = maxf(velocity.y, 0.0)
-	var vh := Vector3(velocity.x, 0.0, velocity.z)
-	if vh.length() > 1.5:
-		var want_heading := atan2(-vh.x, -vh.z)
-		heading = wrapf(heading + clampf(angle_difference(heading, want_heading), -1.0, 1.0) * (1.0 - exp(-dt / 0.5)), -PI, PI)
+	line_accel += (a_cmd - line_accel) * (1.0 - exp(-dt / ACC_TAU))
+	line_velocity += line_accel * dt
+	line += line_velocity * dt
+	var floor_y: float = world.ground(line.x, line.z) + FLOOR
+	if line.y < floor_y:
+		line.y = floor_y
+		line_velocity.y = maxf(line_velocity.y, 0.0)
+
+
+## The nose turns towards the direction of flight (of the line: the drone's own wander must not steer it).
+func _step_yaw(dt: float) -> void:
+	var vh := Vector2(line_velocity.x, line_velocity.z)
+	var want := 0.0
+	if vh.length() > 0.5:
+		var err := angle_difference(heading, atan2(-vh.x, -vh.y))
+		want = clampf(err * YAW_GAIN, -YAW_MAX, YAW_MAX) * smoothstep(0.5, 2.5, vh.length())
+	_yaw_rate += (want - _yaw_rate) * (1.0 - exp(-dt / YAW_LAG))
+	heading = wrapf(heading + _yaw_rate * dt, -PI, PI)
+
+
+## The mass that chases the line, with the hand and the air of a scored run.
+func _step_drone(dt: float) -> void:
+	_t += dt
+	var hand := smoothstep(0.0, HAND_TIME, _t) * smoothstep(FLOOR, HAND_AGL, line.y - world.ground(line.x, line.z))
+	_air.wander = ScenarioBase.RUN_WANDER * hand
+	_air.pump = ScenarioBase.RUN_PUMP * hand
+	_air.turbulence_tilt_deg = ScenarioBase.RUN_TURB_TILT_DEG * hand
+	_air.floor_margin = Airframe.FLOOR_MARGIN * hand
+	var fwd := Vector3(-sin(heading), 0.0, -cos(heading))
+	var f := _air.turbulence_freq
+	var buffet := Vector3(_air.noise(3, f, _t), _air.noise(4, f, _t), _air.noise(5, f, _t)) * ScenarioBase.RUN_TURB_POS * hand
+	_air.step(dt, _t, line, fwd, buffet)
+	position = _air.position()
+	velocity = _air.velocity()
+	attitude = _air.attitude()
 
 
 # --- Generator ------------------------------------------------------------------------------------------
 
 func _last() -> Vector3:
-	return _queue.back().p if not _queue.is_empty() else position
+	return _queue.back().p if not _queue.is_empty() else line
 
 
 func _extend() -> void:

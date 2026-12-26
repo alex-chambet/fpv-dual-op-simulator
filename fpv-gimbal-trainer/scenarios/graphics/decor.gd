@@ -30,6 +30,7 @@ static func casts_shadow(kind: String) -> bool:
 
 
 static func build(kind: String, lod: int, variant: int) -> ArrayMesh:
+	BuildPulse.beat()
 	match kind:
 		"fern":
 			return _fern(variant)

@@ -54,6 +54,7 @@ func build_record(scn: ScenarioBase, results: Dictionary) -> Dictionary:
 	return {
 		"version": 2,
 		"flight": DroneDifficulty.FLIGHT_VERSION,
+		"world": SessionStore.world_version(scn.matrix),
 		"id": id,
 		"timestamp": int(Time.get_unix_time_from_system()),
 		"date": date,

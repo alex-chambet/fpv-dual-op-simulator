@@ -133,6 +133,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	var placed := 0
 	var attempts := 0
 	while placed < wanted and attempts < wanted * 6:
+		BuildPulse.beat()
 		attempts += 1
 		var x := rng.randf_range(-62.0, 62.0)
 		var z := rng.randf_range(z0 - 25.0, z1 + 25.0)
@@ -176,6 +177,7 @@ func _add_undergrowth(z0: float, z1: float) -> void:
 	var amount := GraphicsSettings.detail_amount()
 	var kinds := [["fern", 900, 1.4, false], ["bush", 160, 2.2, true], ["log", 22, 3.0, true], ["stump", 45, 1.8, true]]
 	for spec in kinds:
+		BuildPulse.beat()
 		var kind: String = spec[0]
 		var wanted := roundi(float(spec[1]) * (amount if kind == "fern" or kind == "bush" else 1.0))
 		var clear: float = spec[2]
@@ -211,6 +213,7 @@ func _add_undergrowth(z0: float, z1: float) -> void:
 	var stones := PackedVector3Array()
 	var sizes := PackedFloat32Array()
 	for i in roundi(140 * amount):
+		BuildPulse.beat()
 		var x := rng.randf_range(-70.0, 70.0)
 		var z := rng.randf_range(z0 - 20.0, z1 + 20.0)
 		if _road.nearest(x, z).x < corridor_half_width + 0.6 or near_drone_start(x, z):

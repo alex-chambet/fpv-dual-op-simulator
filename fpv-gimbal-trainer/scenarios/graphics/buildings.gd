@@ -125,6 +125,7 @@ static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> 
 ## wooden fence or a low stone wall.
 static func farmhouse(rng: RandomNumberGenerator, w: float, l: float, height := 5.0, annex := false,
 		garden := false) -> Node3D:
+	BuildPulse.beat()
 	var root := Node3D.new()
 	var stone := rng.randf() < 0.35
 	var wall_c: Color = (STONE_COLORS if stone else WALL_COLORS)[rng.randi() % 4]
@@ -293,6 +294,7 @@ static func _add_box(st: SurfaceTool, size: Vector3, c: Vector3, col: Color) -> 
 
 ## A barn: wooden walls, corrugated-looking roof, a wide open door. Returns its root (origin on the ground).
 static func barn(rng: RandomNumberGenerator, w: float, l: float) -> Node3D:
+	BuildPulse.beat()
 	var root := Node3D.new()
 	var wood := Color(0.42, 0.3, 0.2) * rng.randf_range(0.8, 1.15)
 	var height := 4.5
@@ -311,6 +313,7 @@ static func barn(rng: RandomNumberGenerator, w: float, l: float) -> Node3D:
 
 ## Wooden poles along `points` (ground positions) with a cross-arm and three sagging wires between them.
 static func power_line(parent: Node3D, points: PackedVector3Array, height := 8.0) -> void:
+	BuildPulse.beat()
 	if points.size() < 2:
 		return
 	var wood := _mat(Color(0.32, 0.25, 0.18), 0.9)

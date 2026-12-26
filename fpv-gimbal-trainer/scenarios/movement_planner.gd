@@ -342,6 +342,7 @@ static func _build(g: Dictionary, k_dist: float, sig_mul: float, time_mul: float
 	var D := PackedVector3Array()
 	D.resize(n)
 	for i in n:
+		BuildPulse.beat()
 		var t := tt[i]
 		var head: Vector3 = heads[i]
 		var right := head.cross(Vector3.UP)
@@ -611,6 +612,7 @@ static func _build_figures(g: Dictionary, k_dist: float, sig_mul: float, time_mu
 	var events := []
 	var last := ""
 	while true:
+		BuildPulse.beat()
 		# the movement's own figure, or the shorter one when it no longer fits (choreo: a random one, never
 		# the same twice in a row, an approach first)
 		var order: Array = kinds.duplicate()
@@ -649,6 +651,7 @@ static func _build_figures(g: Dictionary, k_dist: float, sig_mul: float, time_mu
 	P.resize(n)
 	var k := 1
 	for i in n:
+		BuildPulse.beat()
 		while k < keys.size() - 1 and float(keys[k][0]) < tt[i]:
 			k += 1
 		var a: Array = keys[k - 1]
@@ -813,6 +816,7 @@ static func _events(g: Dictionary, lp: Dictionary, time_mul: float, d0: float) -
 	var n_ev := 0
 	var amp := 0.0
 	for c in range(count, 0, -1):
+		BuildPulse.beat()
 		var f_min := 0.6 if c > 1 else 0.2  # fewer events rather than very small ones
 		if not _events_fit(keys, lp, time_mul, amp_full * f_min, c, usable):
 			continue
@@ -836,6 +840,7 @@ static func _events(g: Dictionary, lp: Dictionary, time_mul: float, d0: float) -
 	var total: float = durs[0] + durs[1] + durs[2]
 	var out := []
 	for tc in _event_times(g, total, n_ev, margin):
+		BuildPulse.beat()
 		var e := {"kind": movement, "t0": tc - 0.5 * total, "dur": total}
 		var ts := [0.0, durs[0], durs[0] + durs[1], total]
 		var track := []
@@ -886,6 +891,7 @@ static func _event_times(g: Dictionary, total: float, count: int, margin: float)
 	for i in n:
 		prefix[i + 1] = prefix[i] + curv[i]
 	for k in count:
+		BuildPulse.beat()
 		var centre := margin + slack * (k + 1.0) + total * (k + 0.5)
 		var best_t := centre
 		var best_score := INF
@@ -917,6 +923,7 @@ static func _barriers(g: Dictionary, D: PackedVector3Array, events: Array,
 	var ground: Callable = g.ground
 	var spacing := 3.0 * maxf(float(g.ds), 0.4)
 	for e in events:
+		BuildPulse.beat()
 		var t_a := float(e.t0) + float(e.hide0)
 		var t_b := float(e.t0) + float(e.hide1)
 		var last := Vector3(INF, 0.0, INF)
@@ -1090,6 +1097,7 @@ static func _smooth(P: PackedVector3Array, tt: PackedFloat32Array, sigma: float)
 	var edge := exp(-8.0)  # value of the Gaussian at 4 sigma
 	var lo := 0
 	for i in n:
+		BuildPulse.beat()
 		var ti := tt[i]
 		while pt[lo] < ti - span:
 			lo += 1
@@ -1113,6 +1121,7 @@ static func _envelope(v: PackedFloat32Array, tt: PackedFloat32Array, win: float,
 	var lo := 0
 	var hi := 0
 	for i in n:
+		BuildPulse.beat()
 		while tt[lo] < tt[i] - win:
 			lo += 1
 		while hi < n and tt[hi] <= tt[i] + win:

@@ -135,6 +135,7 @@ func populate(_path: PackedVector3Array, _drone: PackedVector3Array, _plan: Dict
 	post.material = PathSubject.make_mat(Color(0.92, 0.92, 0.9), 0.7)
 	var posts: Array[Transform3D] = []
 	for i in range(0, dense.size() - 1, 4):
+		BuildPulse.beat()
 		var p := dense[i]
 		if _tunnel_active:
 			var rel := p - _tunnel_center
@@ -158,6 +159,7 @@ func populate(_path: PackedVector3Array, _drone: PackedVector3Array, _plan: Dict
 		for i in range(0, _drone.size(), 3):
 			flight.append(Vector2(_drone[i].x, _drone[i].z))
 	for i in 90:
+		BuildPulse.beat()
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var x := side * rng.randf_range(68.0, 125.0)
 		var z := rng.randf_range(b.position.y - 40.0, b.end.y + 65.0)
@@ -181,6 +183,7 @@ func populate(_path: PackedVector3Array, _drone: PackedVector3Array, _plan: Dict
 	# hide the car)
 	var los := PackedVector2Array()
 	for i in range(0, mini(_path.size(), _drone.size()), 2):
+		BuildPulse.beat()
 		los.append(Vector2(_path[i].x, _path[i].z))
 		los.append(Vector2(_drone[i].x, _drone[i].z))
 	var srng := RandomNumberGenerator.new()
@@ -188,6 +191,7 @@ func populate(_path: PackedVector3Array, _drone: PackedVector3Array, _plan: Dict
 	var stones := PackedVector3Array()
 	var sizes := PackedFloat32Array()
 	for i in roundi(340 * GraphicsSettings.detail_amount()):
+		BuildPulse.beat()
 		var x := srng.randf_range(-135.0, 135.0)
 		var z := srng.randf_range(b.position.y - 55.0, b.end.y + 80.0)
 		var d := _road.nearest(x, z).x
@@ -202,6 +206,7 @@ func populate(_path: PackedVector3Array, _drone: PackedVector3Array, _plan: Dict
 
 	# Rocks beyond the outer edge of each bend (the extremes of the road across the slope)
 	for i in range(1, path.size() - 1):
+		BuildPulse.beat()
 		if (path[i].x - path[i - 1].x) * (path[i + 1].x - path[i].x) >= 0.0:
 			continue
 		var dir := signf(path[i].x)
@@ -275,6 +280,7 @@ func _build_tunnel(path: PackedVector3Array) -> void:
 	var cum := PathUtil.cumulative(path)
 	var first := true
 	for i in path.size():
+		BuildPulse.beat()
 		var rel := path[i] - _tunnel_center
 		if absf(rel.dot(_tunnel_right)) < 1.0 and absf(rel.dot(_tunnel_dir)) <= TUNNEL_HALF + 0.01:
 			if first:
@@ -294,6 +300,7 @@ func _build_tunnel_hill() -> void:
 	var nl := ceili(TUNNEL_HALF * 2.0 / cell)
 	var grid := []
 	for il in nl + 1:
+		BuildPulse.beat()
 		var along := -TUNNEL_HALF + TUNNEL_HALF * 2.0 * il / nl
 		var row := PackedVector3Array()
 		for ia in na + 1:
@@ -304,6 +311,7 @@ func _build_tunnel_hill() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for il in nl:
+		BuildPulse.beat()
 		var r0: PackedVector3Array = grid[il]
 		var r1: PackedVector3Array = grid[il + 1]
 		for ia in na:
@@ -322,6 +330,7 @@ func _build_tunnel_hill() -> void:
 	var pst := SurfaceTool.new()
 	pst.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for end in [-1.0, 1.0]:
+		BuildPulse.beat()
 		var row: PackedVector3Array = grid[0 if end < 0.0 else nl]
 		var cols := []
 		for ia in na + 1:

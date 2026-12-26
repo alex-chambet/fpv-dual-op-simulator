@@ -85,6 +85,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	var placed := 0
 	var tries := 0
 	while placed < 380 and tries < 3000:
+		BuildPulse.beat()
 		tries += 1
 		var left := rng.randf() < 0.62
 		var x := rng.randf_range(-maxf(140.0, left_min + 40.0), -left_min) if left \
@@ -98,6 +99,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 
 	# Decorative rocks
 	for p in [Vector3(-30.0, 0, 90.0), Vector3(-24.0, 0, 250.0), Vector3(52.0, 0, 160.0)]:
+		BuildPulse.beat()
 		if p.z < b.end.y + 40.0:
 			_add_rock(Vector3(p.x, base_height(p.x, p.z), p.z), Vector3(1.8, 1.4, 2.2))
 
@@ -143,6 +145,7 @@ func _add_ski_area(path: PackedVector3Array, drone: PackedVector3Array, left_min
 	rng.seed = 980 + host.world_seed
 	var los := PackedVector2Array()
 	for i in range(0, mini(path.size(), drone.size()), 2):
+		BuildPulse.beat()
 		los.append(Vector2(path[i].x, path[i].z))
 		los.append(Vector2(drone[i].x, drone[i].z))
 	var dense := RoadBuilder.sample_curve(host.make_curve(path), 2.0)
@@ -153,6 +156,7 @@ func _add_ski_area(path: PackedVector3Array, drone: PackedVector3Array, left_min
 	var nets := []
 	var s := 10.0
 	while s < total:
+		BuildPulse.beat()
 		var p := PathUtil.polyline_at(dense, cum, s)
 		var t := PathUtil.polyline_at(dense, cum, minf(s + 2.0, total)) - PathUtil.polyline_at(dense, cum, maxf(s - 2.0, 0.0))
 		t.y = 0.0
@@ -166,6 +170,7 @@ func _add_ski_area(path: PackedVector3Array, drone: PackedVector3Array, left_min
 		s += 24.0
 	_marker_poles(poles, piste)
 	for n in nets:
+		BuildPulse.beat()
 		_safety_net(n[0], n[1], los)
 	# chairlift: towers every 70 m along the slope, beyond the subject's side
 	var x := -(left_min + 12.0)
@@ -173,6 +178,7 @@ func _add_ski_area(path: PackedVector3Array, drone: PackedVector3Array, left_min
 	var towers := PackedVector3Array()
 	var z := b.position.y - 30.0
 	while z < b.end.y + 60.0:
+		BuildPulse.beat()
 		var g := Vector3(x, base_height(x, z), z)
 		if not _near(los, g.x, g.z, 6.0):
 			towers.append(g)
@@ -265,6 +271,7 @@ func _chairlift(towers: PackedVector3Array) -> void:
 	var steel := PathSubject.make_mat(Color(0.55, 0.57, 0.6), 0.5)
 	steel.metallic = 0.6
 	for g in towers:
+		BuildPulse.beat()
 		var mast := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
 		cyl.top_radius = 0.25
@@ -286,6 +293,7 @@ func _chairlift(towers: PackedVector3Array) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var chairs: Array[Transform3D] = []
 	for i in towers.size() - 1:
+		BuildPulse.beat()
 		for side in [-2.1, 2.1]:
 			var a := towers[i] + Vector3(side, 9.8, 0)
 			var b := towers[i + 1] + Vector3(side, 9.8, 0)

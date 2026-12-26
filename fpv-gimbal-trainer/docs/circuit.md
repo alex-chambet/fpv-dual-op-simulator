@@ -217,6 +217,12 @@ Conséquence : les replays des vols 2 joueurs enregistrés **avant** ce correcti
 retombent plus sur la trajectoire d'origine (le replay rejoue les manches, et le drone ne bute plus
 aux mêmes endroits).
 
+De même, le profil de hauteur du tour a été adouci en 2.3 (`CircuitLayout.MAX_GRADE`). Rejouée dessus,
+une session de la 2.2 place la voiture jusqu'à 4 m à côté et envoie le drone du mode 2 joueurs très loin
+de sa trajectoire. Ces sessions sont donc refusées au replay par `SessionStore.WORLD_VERSIONS` : une
+version **par environnement**, à augmenter quand son sol ou ses obstacles changent. Les replays des
+autres sports restent valables (`DroneDifficulty.FLIGHT_VERSION`, elle, les invalide tous).
+
 Le **bac à sable « Circuit »** (`CircuitWorld.push`) utilise les mêmes `solids` : il n'avait pas de
 plancher invisible (son sol était déjà le terrain), mais ses tribunes étaient des blocs pleins mal
 orientés et ses poutres se traversaient. Son pilote automatique garde 3,5 à 5 m de marge autour de

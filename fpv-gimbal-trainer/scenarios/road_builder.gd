@@ -68,6 +68,7 @@ func blend_height(x: float, z: float, base_h: float, flat_w: float, blend_w: flo
 
 static func build_ribbon(pts: PackedVector3Array, half_width: float, y_offset: float,
 		uv_per_m := 0.25) -> ArrayMesh:
+	BuildPulse.beat()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var left := PackedVector3Array()
@@ -85,6 +86,7 @@ static func build_ribbon(pts: PackedVector3Array, half_width: float, y_offset: f
 			run += pts[i].distance_to(pts[i - 1])
 		v_along.append(run * uv_per_m)
 	for i in pts.size() - 1:
+		BuildPulse.beat()
 		# clockwise seen from above: (L0, L1, R0) and (R0, L1, R1)
 		for c in [[i, 0], [i + 1, 0], [i, 1], [i, 1], [i + 1, 0], [i + 1, 1]]:
 			var k: int = c[0]
@@ -102,6 +104,7 @@ static func build_dashes(pts: PackedVector3Array, half_width: float, y_offset: f
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cycle := dash + gap
 	for i in pts.size() - 1:
+		BuildPulse.beat()
 		if i % cycle >= dash:
 			continue
 		var t := (pts[i + 1] - pts[i])

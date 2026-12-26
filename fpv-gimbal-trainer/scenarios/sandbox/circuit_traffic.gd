@@ -28,6 +28,7 @@ const LOOK_AHEAD := 70.0    ## how far ahead it looks, m
 const PULL_OUT := 3.4       ## how far it moves off line to pass, m
 const CAR_HALF_W := 1.15    ## half width of a car, m
 const CAR_HALF_L := 2.35    ## half length of a car, m
+const AXLE := 1.33          ## from the middle of a car to its axles, m
 const LANE_RATE := 1.7      ## how fast it crosses to that line, m/s
 
 var layout: CircuitLayout
@@ -60,7 +61,7 @@ func setup(world) -> void:
 		else:
 			wheels = CarModel.build(root, spec.colour, 1 if str(spec.car) == "gt_route" else 0)
 			if str(spec.car) == "safety":
-				_light_bar(root, spec.accent)
+				_light_bar(CarModel.chassis(root), spec.accent)
 		add_child(root)
 		# spread the field round the lap, the slowest ones first so they get caught
 		var s := layout.lap_length * (1.0 - float(i) / n) - 40.0
@@ -190,23 +191,26 @@ func _place(c: Dictionary, delta: float) -> void:
 	var centre := layout.point_at(s)
 	var nrm := layout.normal_at(s)
 	var pos := Vector3(centre.x + nrm.x * off, 0.0, centre.z + nrm.y * off)
-	pos.y = layout.ground(pos.x, pos.z) + 0.05
 	var node: Node3D = c.node
-	node.position = pos
 	var dir := layout.dir_at(s)
+	# the car stands on its two axles: the height and the pitch come from the road under each of them
+	# (a slope taken over 12 m of centre line put the wheels up to 17 cm off the road on a crest)
+	var front := layout.ground(pos.x + dir.x * AXLE, pos.z + dir.y * AXLE)
+	var rear := layout.ground(pos.x - dir.x * AXLE, pos.z - dir.y * AXLE)
+	pos.y = (front + rear) * 0.5 + 0.05
+	node.position = pos
 	# the model looks along -Z
 	var yaw := atan2(-dir.x, -dir.y)
-	var slope := (layout.point_at(s + 6.0).y - layout.point_at(s - 6.0).y) / 12.0
 	var accel := float(c.accel)
-	var basis := Basis(Vector3.UP, yaw)
 	# Basis(RIGHT, +angle) tips the car's nose UP (verified empirically, not just by the formula below):
 	# a positive slope (climbing) and a positive accel (speeding up, squats the rear) must both give a
 	# POSITIVE angle here. The previous "-slope" / "-accel" had both backwards - every climb pitched the
 	# nose down and every descent pitched it up, which is what read as a wheelie or a stoppie.
-	basis = basis * Basis(Vector3.RIGHT, atan2(slope, 1.0) + clampf(accel * 0.0025, -0.045, 0.045))
+	node.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, atan2(front - rear, AXLE * 2.0))
+	# the body alone squats, dives and rolls on its suspension: the wheels stay on the road
 	var lean := clampf(atan2(float(c.v) * _yaw_rate(s), 9.81) * 0.12, -0.06, 0.06)
-	basis = basis * Basis(Vector3.BACK, lean)
-	node.basis = basis
+	CarModel.chassis(node).basis = Basis(Vector3.RIGHT, clampf(accel * 0.0025, -0.045, 0.045)) \
+			* Basis(Vector3.BACK, lean)
 	# wheels and brake lights
 	var wheels: Array = c.wheels
 	if not wheels.is_empty():

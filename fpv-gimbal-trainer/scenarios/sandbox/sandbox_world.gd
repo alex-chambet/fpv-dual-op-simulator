@@ -310,6 +310,7 @@ func _build_roads() -> void:
 	var white := GroundMaterials.paint()
 	var k := 0
 	for r in roads:
+		BuildPulse.beat()
 		var pts := _closed_pts(r)
 		var half: float = r.half
 		var y := 0.12 + 0.006 * k  # each road a little higher: no flicker where two roads overlap
@@ -343,6 +344,7 @@ func _build_village() -> void:
 	var curb := PathSubject.make_mat(Color(0.7, 0.7, 0.68), 0.8)
 	# pavements on both sides of the village roads, the walking lines of the pedestrians
 	for r in roads:
+		BuildPulse.beat()
 		if r.kind == "track":
 			continue
 		var half: float = r.half
@@ -372,6 +374,7 @@ func _build_village() -> void:
 	_host.add_child(disc)
 	_church(sq + Vector3(16, 0, -18), deg_to_rad(-35.0))
 	for k in 8:
+		BuildPulse.beat()
 		var a := TAU * k / 8.0 + 0.3
 		var p := sq + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(5.0, 13.0)
 		p.y = ground(p.x, p.z) + 0.2
@@ -383,6 +386,7 @@ func _build_village() -> void:
 	var drng := RandomNumberGenerator.new()
 	drng.seed = SEED + 7
 	for r in roads:
+		BuildPulse.beat()
 		if r.kind == "track":
 			continue
 		var pts: PackedVector3Array = r.pts
@@ -500,6 +504,7 @@ func _build_farms() -> void:
 	var frng := RandomNumberGenerator.new()
 	frng.seed = SEED + 11
 	for r in roads:
+		BuildPulse.beat()
 		if r.kind != "track":
 			continue
 		var pts: PackedVector3Array = r.pts
@@ -542,6 +547,7 @@ func _build_vegetation() -> void:
 	trng.seed = SEED + 21
 	# plane trees along the departmental roads, outside the village
 	for r in roads:
+		BuildPulse.beat()
 		if r.kind != "main":
 			continue
 		var pts: PackedVector3Array = r.pts
@@ -566,6 +572,7 @@ func _build_vegetation() -> void:
 	var placed := 0
 	var tries := 0
 	while placed < 420 and tries < 4000:
+		BuildPulse.beat()
 		tries += 1
 		var c := Vector3(trng.randf_range(-HALF + 20.0, HALF - 20.0), 0.0, trng.randf_range(-HALF + 20.0, HALF - 20.0))
 		if Vector2(c.x, c.z).length() < VILLAGE_R + 20.0:
@@ -584,6 +591,7 @@ func _build_vegetation() -> void:
 	var bushes: Array[Transform3D] = []
 	var bush_tints := PackedColorArray()
 	for i in 220:
+		BuildPulse.beat()
 		var c := Vector3(trng.randf_range(-HALF + 30.0, HALF - 30.0), 0.0, trng.randf_range(-HALF + 30.0, HALF - 30.0))
 		var length := trng.randf_range(30.0, 120.0)
 		var yaw := 0.45 + (0.0 if trng.randf() < 0.55 else PI * 0.5)
@@ -619,6 +627,7 @@ func _build_furniture() -> void:
 	var total: float = cum[cum.size() - 1]
 	var s := 0.0
 	while s < total - 20.0:
+		BuildPulse.beat()
 		var p := PathUtil.polyline_at(line, cum, s)
 		if not near_road(p.x, p.z, 2.0):
 			poles.append(Vector3(p.x, ground(p.x, p.z), p.z))
@@ -631,6 +640,7 @@ func _build_furniture() -> void:
 	var markers := PackedVector3Array()
 	var yaws := PackedFloat32Array()
 	for r in roads:
+		BuildPulse.beat()
 		if r.kind != "main":
 			continue
 		var pts: PackedVector3Array = r.pts
@@ -662,6 +672,7 @@ func _build_furniture() -> void:
 	var hs: Array[Transform3D] = []
 	var flip := false
 	for w in sidewalks:
+		BuildPulse.beat()
 		flip = not flip
 		if flip:
 			continue
@@ -676,6 +687,7 @@ func _build_furniture() -> void:
 			hs.append(Transform3D(b, p + Vector3(0, 5.45, 0)))
 			d += 28.0
 	for spec in [[lamp_pole, xs], [head, hs]]:
+		BuildPulse.beat()
 		var list: Array = spec[1]
 		if list.is_empty():
 			continue

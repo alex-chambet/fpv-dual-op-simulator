@@ -110,6 +110,7 @@ func build_terrain(path: PackedVector3Array, _plan: Dictionary) -> void:
 	dashes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(dashes)
 	for side in [-1.0, 1.0]:
+		BuildPulse.beat()
 		var edge := MeshInstance3D.new()
 		edge.mesh = RoadBuilder.build_ribbon(_offset(_centre, side * (HALF_ROAD - 0.3)), 0.07, 0.16)
 		edge.material_override = white
@@ -159,6 +160,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	var poles := PackedVector3Array()
 	var s := -80.0
 	while s < total + 200.0:
+		BuildPulse.beat()
 		var p := _line_at(s, cum) + _side(s, cum) * 7.5
 		poles.append(Vector3(p.x, ground(p.x, p.z), p.z))
 		s += 45.0
@@ -167,6 +169,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	var marker_yaws := PackedFloat32Array()
 	var ms := 100.0
 	while ms < total:
+		BuildPulse.beat()
 		var side_dir := _side(ms, cum)
 		var mp := _line_at(ms, cum) + side_dir * (CENTRE + HALF_ROAD + SHOULDER - 0.35)
 		markers.append(Vector3(mp.x, ground(mp.x, mp.z), mp.z))
@@ -177,6 +180,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	var grounds := PackedVector3Array()
 	var scales := PackedFloat32Array()
 	for side in [1.0, -1.0]:
+		BuildPulse.beat()
 		s = -120.0
 		while s < total + 260.0:
 			s += rng.randf_range(11.0, 28.0)
@@ -186,6 +190,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 			_add_round_tree(_line_at(s, cum) + _side(s, cum) * lat, rng.randf_range(0.9, 1.4), grounds, scales)
 	# Trees and clumps in the fields
 	for i in 170:
+		BuildPulse.beat()
 		var sz := rng.randf_range(-100.0, total + 250.0)
 		var lat2: float = rng.randf_range(30.0, 160.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 		_add_round_tree(_line_at(sz, cum) + _side(sz, cum) * lat2, rng.randf_range(0.9, 1.7), grounds, scales)
@@ -199,6 +204,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	var bushes: Array[Transform3D] = []
 	var bush_tints := PackedColorArray()
 	for i in 140:
+		BuildPulse.beat()
 		var hs := rng.randf_range(-100.0, total + 250.0)
 		var hl: float = rng.randf_range(24.0, 130.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var hp := _line_at(hs, cum) + _side(hs, cum) * hl
@@ -228,6 +234,7 @@ func populate(path: PackedVector3Array, drone: PackedVector3Array, _plan: Dictio
 	# Farm houses and barns
 	var house_s := rng.randf_range(150.0, 350.0)
 	while house_s < total + 200.0:
+		BuildPulse.beat()
 		var side_h := 1.0 if rng.randf() < 0.5 else -1.0
 		var off := rng.randf_range(26.0, 60.0)
 		var hp2 := _line_at(house_s, cum) + _side(house_s, cum) * (side_h * off)

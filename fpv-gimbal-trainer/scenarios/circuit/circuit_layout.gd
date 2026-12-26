@@ -119,6 +119,7 @@ func _level_folds() -> void:
 	var m := idx.size()
 	var reach2 := FOLD_REACH * FOLD_REACH
 	for _pass in 20:
+		BuildPulse.beat()
 		var delta := PackedFloat32Array()
 		delta.resize(m)
 		for a in m:
@@ -163,6 +164,7 @@ static func _limit_grade(arr: PackedFloat32Array, step: float, max_grade: float)
 	var n := arr.size()
 	var max_step := max_grade * step
 	for _pass in 200:
+		BuildPulse.beat()
 		var changed := false
 		for i in n:
 			var j := (i + 1) % n
@@ -224,6 +226,7 @@ func _build_field() -> void:
 	var soft := 90.0 * maxf(scale, 0.1) / 0.5
 	var soft2 := soft * soft
 	for iz in _fh:
+		BuildPulse.beat()
 		for ix in _fw:
 			var q := Vector2(_fx0 + ix * FIELD_CELL, _fz0 + iz * FIELD_CELL)
 			var sum := 0.0
@@ -372,6 +375,7 @@ func _clear_of_lap(i: int, side: float, mag: float) -> float:
 static func _limit_rise(mag: PackedFloat32Array, max_step: float) -> void:
 	var n := mag.size()
 	for _pass in 2:
+		BuildPulse.beat()
 		for c in n * 2:
 			var i := c % n
 			mag[(i + 1) % n] = minf(mag[(i + 1) % n], mag[i] + max_step)
@@ -402,6 +406,7 @@ func _widen_corner(a: int, b: int) -> void:
 func _fit_runoff() -> void:
 	var clear := half_width + 6.0
 	for i in centre.size():
+		BuildPulse.beat()
 		for side in [-1.0, 1.0]:
 			var w: float = runoff_l[i] if side < 0.0 else runoff_r[i]
 			while w > 1.5:

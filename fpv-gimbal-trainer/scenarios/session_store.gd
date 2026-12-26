@@ -6,6 +6,16 @@ extends RefCounted
 const DIR := "user://sessions/"
 const INDEX_PATH := "user://sessions/index.json"
 
+## Version of the world of an environment (1 when not listed). A replay flies the recorded inputs over
+## the world rebuilt by today's code: raise the number of an environment when its ground or its
+## obstacles change, and only the sessions recorded there are refused (DroneDifficulty.FLIGHT_VERSION
+## refuses those of every sport).
+## circuit 2: the height profile of the lap was levelled (CircuitLayout.MAX_GRADE, game 2.3). Replayed
+## on it, a run of game 2.2 has the car up to 4 m away, and a 2-player drone ends up far off course.
+const WORLD_VERSIONS := {"circuit": 2}
+## Sessions recorded before the version was stored: the circuit is version 2 from the release of 2.3.
+const CIRCUIT_2_SINCE := 1795416450   ## 2026-11-23 06:47 UTC
+
 ## Set by start_replay(); consumed (and cleared) by ScenarioBase when its scene starts.
 static var replay_record: Dictionary = {}
 ## Why the last start_replay() returned false.
@@ -99,10 +109,29 @@ static func start_replay(tree: SceneTree, id: String) -> bool:
 			cfg = ScenarioMatrix.fixed_config(entry)
 	if cfg == null or cfg.subject == null:
 		return false
+	if _recorded_world(rec, cfg) < world_version(cfg):
+		last_error = "This session was recorded on an older version of this course and cannot be replayed."
+		return false
 	ScenarioMatrix.current = cfg
 	replay_record = rec
-	LoadingScreen.run(func(): tree.change_scene_to_file(ScenarioMatrix.RUNNER_SCENE))
+	LoadingScreen.open_scene(ScenarioMatrix.RUNNER_SCENE)
 	return true
+
+
+## Version of the world a session is played in today.
+static func world_version(cfg: SessionConfig) -> int:
+	if cfg == null or cfg.subject == null:
+		return 1
+	return int(WORLD_VERSIONS.get(cfg.subject.environment, 1))
+
+
+## Version of the world a session was recorded in.
+static func _recorded_world(rec: Dictionary, cfg: SessionConfig) -> int:
+	if rec.has("world"):
+		return int(rec.world)
+	if cfg.subject.environment == "circuit":
+		return 2 if float(rec.get("timestamp", 0)) >= CIRCUIT_2_SINCE else 1
+	return 1
 
 
 static func _write_index(idx: Array) -> void:

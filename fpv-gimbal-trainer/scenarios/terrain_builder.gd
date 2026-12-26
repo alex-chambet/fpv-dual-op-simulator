@@ -21,6 +21,7 @@ static func build(height: Callable, x_half: float, z_min: float, z_max: float, c
 	var heights := PackedFloat32Array()
 	heights.resize(w * (nz + 1))
 	for iz in nz + 1:
+		BuildPulse.beat()
 		for ix in w:
 			heights[iz * w + ix] = float(height.call(-x_half + ix * cell, z_min + iz * cell))
 	last_info = {"heights": heights, "w": w, "h": nz + 1, "x0": -x_half, "z0": z_min, "cell": cell}
@@ -33,6 +34,7 @@ static func build(height: Callable, x_half: float, z_min: float, z_max: float, c
 	normals.resize(w * (nz + 1))
 	uvs.resize(w * (nz + 1))
 	for cz in nz + 1:
+		BuildPulse.beat()
 		for cx in w:
 			var x := -x_half + cx * cell
 			var z := z_min + cz * cell
@@ -46,6 +48,7 @@ static func build(height: Callable, x_half: float, z_min: float, z_max: float, c
 	idx.resize(nx * nz * 6)
 	var j := 0
 	for iz in nz:
+		BuildPulse.beat()
 		for ix in nx:
 			# clockwise seen from above: (v00, v10, v01) and (v10, v11, v01)
 			var v00 := iz * w + ix
@@ -79,6 +82,7 @@ static func build(height: Callable, x_half: float, z_min: float, z_max: float, c
 		border.append(Vector2i(0, iz))
 	var mid := Vector2(0.0, (z_min + z_max) * 0.5)
 	for k in border.size() - 1:
+		BuildPulse.beat()
 		var a: Vector2i = border[k]
 		var b: Vector2i = border[k + 1]
 		var pa := Vector3(-x_half + a.x * cell, heights[a.y * w + a.x], z_min + a.y * cell)

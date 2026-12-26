@@ -240,6 +240,7 @@ func _scatter_props(path: PackedVector3Array, drone: PackedVector3Array, rng: Ra
 	var placed := 0
 	var tries := 0
 	while placed < count and tries < count * 20:
+		BuildPulse.beat()
 		tries += 1
 		var x := rng.randf_range(x0, x1)
 		var z := rng.randf_range(z0, z1)

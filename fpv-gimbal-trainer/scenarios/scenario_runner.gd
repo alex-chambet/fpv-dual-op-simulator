@@ -125,17 +125,21 @@ func _build_scenario() -> void:
 	Ambience.add_weather(cfg.ambience, self, flight.rig.camera)
 	apply_graphics()
 
+	BuildPulse.beat()
 	arch = ArchetypeRegistry.get_archetype(def.archetype)
 	params = arch.scale_for_level(def.resolved_params(), cfg.params)
 	env.arch = arch
 	env.params = params
 
 	# Subject path, then the terrain built around it
+	BuildPulse.beat()
 	plan = _generate_plan()
 	env.params = params
 	subject_pts = plan.points
+	BuildPulse.beat()
 	env.build_terrain(subject_pts, plan)
 
+	BuildPulse.beat()
 	# Drone path
 	if cfg.fixed:
 		drone_pts = env.legacy_drone_path(subject_pts)
@@ -152,13 +156,16 @@ func _build_scenario() -> void:
 		plan_ctx["tau"] = 0.05  # the guided courses are not filtered: the drone is at point i when the subject is
 		drone_pts = MovementPlanner.condition(drone_pts, subject_pts, plan_ctx)
 
+	BuildPulse.beat()
 	env.populate(subject_pts, drone_pts, plan, cfg.fixed)
+	BuildPulse.beat()
 	_add_jump_markers()
 	if env.terrain_material != null:
 		Ambience.tune_ground(cfg.ambience, env.terrain_material)
 	if env.terrain_rect.has_area() and env.terrain_material != null:
 		FarScenery.build(env, env.terrain_rect, env.terrain_material, env.far_scenery())
 	flight.rig.camera.far = 9000.0  # the distant mountains
+	BuildPulse.beat()
 	var gp := env.grass_params()
 	if not gp.is_empty() and not TerrainBuilder.last_info.is_empty():
 		grass = GrassField.new()
@@ -166,6 +173,7 @@ func _build_scenario() -> void:
 		add_child(grass)
 		grass.setup(gp, TerrainBuilder.last_info, env.ground_mask, flight.rig.camera)
 
+	BuildPulse.beat()
 	var s := ArchetypeSubject.new(def, arch, params, plan, world_seed)
 	if arch.uses_ground():
 		s.ground_height = Callable(env, "subject_ground")

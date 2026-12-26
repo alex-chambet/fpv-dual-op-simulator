@@ -52,8 +52,10 @@ var _hips := -1
 var _spine: Array[int] = []
 var _neck := -1
 var _head := -1
+var _feet: Array[int] = []
 var _hips_rest: Transform3D  ## skeleton space
 var _poles: Array[MeshInstance3D] = []
+var _skis: Array[Node3D] = []   ## left, right: each follows its foot
 var _crank := 0.0
 var _pedalling := 1.0
 var _anim := ""
@@ -113,6 +115,7 @@ func _setup(def: SubjectDefinition) -> void:
 		_spine.append(sk.find_bone(n))
 	_neck = sk.find_bone("DEF-neck")
 	_head = sk.find_bone("DEF-head")
+	_feet = [sk.find_bone("DEF-foot.L"), sk.find_bone("DEF-foot.R")]
 	_hips_rest = sk.get_bone_global_rest(_hips)
 	match kind:
 		"ski":
@@ -227,6 +230,9 @@ func _pose_ski(s: PathSubject, delta: float) -> void:
 		_t["foot" + sd].position = Vector3(side * lerpf(0.11, 0.135, absf(edge)),
 				0.1 + 0.025 * inside * absf(edge) + (0.08 if in_air else 0.0),
 				0.02 + 0.16 * inside * absf(edge))
+		# the ski goes where its boot goes; the mannequin's own foot is folded away inside the boot
+		_skis[0 if side > 0.0 else 1].position = _t["foot" + sd].position + SKI_FROM_ANKLE - Vector3(0.0, 0.1, 0.02)
+		sk.set_bone_pose_scale(_feet[0 if side > 0.0 else 1], Vector3.ONE * 0.01)
 		# the knees drive across into the turn (knee angulation), the inside one leading
 		_t["knee" + sd].position = Vector3(side * 0.16 - knee_edge * (0.34 + 0.2 * inside),
 				0.6 - 0.12 * squat, 1.6)
@@ -336,20 +342,31 @@ func _place_rod(rod: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 func _ski_gear(def: SubjectDefinition) -> void:
 	var ski_mat := _mat(def.placeholder_accent.darkened(0.1), 0.35)
 	var dark := _mat(Color(0.07, 0.07, 0.08), 0.4)
-	for side in [-1.0, 1.0]:
+	var metal := _mat(Color(0.5, 0.51, 0.54), 0.4)
+	metal.metallic = 0.6
+	var boot := _boot_mesh()
+	for side in [1.0, -1.0]:
 		var ski := Node3D.new()
-		ski.position = Vector3(side * 0.11, 0.02, 0.1)
+		ski.position = Vector3(side * 0.11, 0.0, 0.0) + SKI_FROM_ANKLE
 		_char.add_child(ski)
+		_skis.append(ski)
 		_box(ski, Vector3(0.075, 0.022, 1.72), Vector3.ZERO, ski_mat)
 		var tip := _box(ski, Vector3(0.075, 0.02, 0.2), Vector3(0, 0.035, 0.92), ski_mat)
 		tip.rotation.x = -0.45
-		_box(ski, Vector3(0.09, 0.05, 0.3), Vector3(0, 0.03, -0.1), dark)  # binding
-	# boots, on the feet
-	for sd in ["L", "R"]:
-		var att := BoneAttachment3D.new()
-		sk.add_child(att)
-		att.bone_name = "DEF-foot." + sd
-		_box(att, Vector3(0.125, 0.31, 0.15), Vector3(0, 0.1, 0.0), dark)  # the shell, over the whole foot
+		# binding: the plate, the toe piece and the heel piece that hold the boot
+		_box(ski, Vector3(0.07, 0.014, 0.42), Vector3(0, 0.016, -0.09), dark)
+		_box(ski, Vector3(0.056, 0.026, 0.035), Vector3(0, 0.034, 0.112), metal)
+		_box(ski, Vector3(0.05, 0.036, 0.05), Vector3(0, 0.038, -0.228), metal)
+		# the boot, clamped on the ski (it used to hang from the foot bone, which tips with the shin: the toe
+		# went through the ski). Its cuff follows the shin (_ski_clothes).
+		var shell := MeshInstance3D.new()
+		shell.mesh = boot
+		shell.material_override = dark
+		shell.position = Vector3(0.0, 0.022, -0.09)
+		ski.add_child(shell)
+		for z in [0.005, 0.055]:  # buckles over the instep, levers on the outside
+			var strap := _box(shell, Vector3(0.07, 0.006, 0.018), Vector3(side * 0.012, 0.142 - z * 0.62, z), metal)
+			strap.rotation = Vector3(0.62, 0.0, -side * 0.25)
 	# poles (placed every frame)
 	var pole_mat := _mat(Color(0.75, 0.76, 0.8), 0.3)
 	pole_mat.metallic = 0.7
@@ -365,7 +382,43 @@ func _ski_gear(def: SubjectDefinition) -> void:
 		_char.add_child(rod)
 		_poles.append(rod)
 	_helmet(def.placeholder_accent, true)
-	_ski_clothes(def, dark)
+	_ski_clothes(def, dark, metal)
+
+
+## Where the middle of a ski sits from the ankle that stands on it (character space).
+const SKI_FROM_ANKLE := Vector3(0.0, 0.02, 0.1)
+
+
+## The lower shell of a ski boot, lofted through rounded sections from the heel to the toe: origin under the
+## ankle, sole on y = 0, toe towards +Z.
+static func _boot_mesh() -> ArrayMesh:
+	# z, half width, bottom, top
+	var rows := [[-0.108, 0.020, 0.020, 0.050], [-0.102, 0.033, 0.006, 0.090], [-0.085, 0.043, 0.0, 0.135],
+			[-0.05, 0.049, 0.0, 0.165], [-0.01, 0.050, 0.0, 0.160], [0.03, 0.049, 0.0, 0.132], [0.075, 0.051, 0.0, 0.104],
+			[0.125, 0.050, 0.0, 0.086], [0.165, 0.043, 0.002, 0.074], [0.185, 0.032, 0.008, 0.064], [0.193, 0.018, 0.018, 0.050]]
+	var n := 20
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in rows:
+		for i in n:
+			var a := TAU * i / n
+			# a rounded rectangle: flat sole, full sides
+			var c := signf(cos(a)) * pow(absf(cos(a)), 0.7)
+			var s := signf(sin(a)) * pow(absf(sin(a)), 0.55 if sin(a) < 0.0 else 0.85)
+			st.add_vertex(Vector3(c * float(r[1]), lerpf(float(r[2]), float(r[3]), 0.5 + 0.5 * s), float(r[0])))
+	for k in rows.size() - 1:
+		for i in n:
+			var a := k * n + i
+			var b := k * n + (i + 1) % n
+			for v in [a, a + n, b, b, a + n, b + n]:  # clockwise seen from outside
+				st.add_index(v)
+	for cap in 2:  # heel and toe ends
+		var o: int = cap * (rows.size() - 1) * n
+		for i in range(1, n - 1):
+			for v in ([o, o + i, o + i + 1] if cap == 0 else [o, o + i + 1, o + i]):
+				st.add_index(v)
+	st.generate_normals()
+	return st.commit()
 
 
 ## Ski wear, built round the bones: a jacket, trousers, mittens and the cuffs of the boots. The
@@ -373,7 +426,7 @@ func _ski_gear(def: SubjectDefinition) -> void:
 ## from the drone. Every piece hangs from one bone (whose Y axis runs along the limb, towards the next
 ## joint), so it follows the pose and the IK without any skinning; ski clothes are bulky enough for
 ## tubes and rounded shells to read as cloth.
-func _ski_clothes(def: SubjectDefinition, dark: Material) -> void:
+func _ski_clothes(def: SubjectDefinition, dark: Material, metal: Material) -> void:
 	var jacket := _mat(def.placeholder_color, 0.85)
 	var trousers := _mat(def.placeholder_accent.darkened(0.45), 0.85)
 	var white := _mat(Color(0.95, 0.95, 0.93), 0.8)
@@ -398,9 +451,14 @@ func _ski_clothes(def: SubjectDefinition, dark: Material) -> void:
 		_shell("DEF-hand." + sd, Vector3(0.052, 0.115, 0.07), Vector3(0.0, 0.09, 0.0), dark)
 		# legs: trousers to below the knee, then the cuff of the boot
 		_sleeve("DEF-thigh." + sd, 0.4, 0.108, 0.083, trousers)
+		# (set back a little, +Z being the back of the shin: the calf of the mannequin came through)
 		_shell("DEF-shin." + sd, Vector3.ONE * 0.084, Vector3.ZERO, trousers)
-		_sleeve("DEF-shin." + sd, 0.3, 0.083, 0.086, trousers)
-		_sleeve("DEF-shin." + sd, 0.17, 0.076, 0.07, dark, 0.27)
+		_sleeve("DEF-shin." + sd, 0.31, 0.086, 0.098, trousers, 0.0, 0.02)
+		# the cuff: from inside the trousers down to the ankle, where a round joint sits in the shell
+		_sleeve("DEF-shin." + sd, 0.17, 0.082, 0.056, dark, 0.262, 0.008)
+		_shell("DEF-shin." + sd, Vector3(0.056, 0.05, 0.062), Vector3(0.0, 0.425, 0.0), dark)
+		for y in [0.325, 0.385]:
+			_box(_bone("DEF-shin." + sd), Vector3(0.062, 0.016, 0.01), Vector3(0.0, y, -0.066 + (y - 0.325) * 0.1), metal)
 
 
 var _bones := {}
@@ -432,7 +490,7 @@ func _shell(bone: String, half: Vector3, pos: Vector3, mat: Material) -> void:
 
 
 ## A tapered tube along a bone, from `from` to `from + length` (radius r0 at the start, r1 at the end).
-func _sleeve(bone: String, length: float, r0: float, r1: float, mat: Material, from := 0.0) -> void:
+func _sleeve(bone: String, length: float, r0: float, r1: float, mat: Material, from := 0.0, back := 0.0) -> void:
 	var cyl := CylinderMesh.new()
 	cyl.bottom_radius = r0
 	cyl.top_radius = r1
@@ -442,7 +500,7 @@ func _sleeve(bone: String, length: float, r0: float, r1: float, mat: Material, f
 	var mi := MeshInstance3D.new()
 	mi.mesh = cyl
 	mi.material_override = mat
-	mi.position = Vector3(0.0, from + length * 0.5, 0.0)
+	mi.position = Vector3(0.0, from + length * 0.5, back)
 	_bone(bone).add_child(mi)
 
 

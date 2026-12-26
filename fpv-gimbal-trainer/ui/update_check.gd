@@ -34,8 +34,13 @@ static func is_newer(latest: String, current: String) -> bool:
 	return false
 
 
-static var _done := false
+static var _done := false   ## an answer (or a failure) came back: leaving the menu before that asks again next time
 static var _result := {}   ## {tag, url} once a newer release is known, for later visits to the home page
+
+## The player closed the banner: no more of it until the next launch.
+static func dismiss() -> void:
+	_result = {}
+
 
 ## `on_newer(tag, url)` is called when a newer release exists. Once known, the answer is kept
 ## and given again straight away on later visits to the home page.
@@ -45,11 +50,14 @@ func check(current: String, on_newer: Callable) -> void:
 		return
 	if _done:
 		return
-	_done = true
+	# the menu calls this while it is still building its page: a request needs the node in the tree
+	if not is_node_ready():
+		await ready
 	var http := HTTPRequest.new()
 	http.timeout = TIMEOUT
 	add_child(http)
 	http.request_completed.connect(func(res: int, code: int, _h: PackedStringArray, body: PackedByteArray):
+		_done = true
 		http.queue_free()
 		if res != HTTPRequest.RESULT_SUCCESS or code != 200:
 			return
